@@ -465,9 +465,10 @@ function slot(date, sh) {
   const off = !!(o && o.off), driver = off ? null : (o && o.driver) || base;
   return { date, sh, key, driver, base, off, ov: !!o, note: o && o.note || '',
     start: sh === 'day' ? date + ' 00:00' : date + ' 12:00', end: sh === 'day' ? addD(date, 1) + ' 00:00' : addD(date, 1) + ' 12:00',
-    due: date + (sh === 'day' ? ' 08:00' : ' 20:00'), rent: off || !driver ? 0 : num(SET().shiftRent) };
+    // Rent counts once the shift is OVER: day D at 8 PM, night D at 8 AM next day
+    due: sh === 'day' ? date + ' 20:00' : addD(date, 1) + ' 08:00', rent: off || !driver ? 0 : num(SET().shiftRent) };
 }
-const started = s => s.due <= nowStr();
+const started = s => s.due <= nowStr();   // = shift finished
 function slotsBetween(from, to) { const out = []; for (let d = from; d <= to; d = addD(d, 1)) SHIFTS.forEach(sh => out.push(slot(d, sh))); return out; }
 const shLabel = s => s.sh === 'day' ? '☀ ' + fd(s.date) + ' day' : '☾ ' + (fd(s.date).split(' ')[0] + '–' + fd(addD(s.date, 1))) + ' night';
 
@@ -618,7 +619,8 @@ PAGES.home = () => {
     const lab = s.sh === 'day' ? '☀ Day' : '☾ Night', when = s.sh === 'day' ? fd(s.date) : fd(s.date).split(' ')[0] + '–' + fd(addD(s.date, 1));
     if (s.off || !s.driver) return li(`<span class="tag ${s.sh}">${lab}</span> ${s.off ? 'Car off' : 'No driver'}`, when, '—', canEdit() ? `openSlot('${s.date}','${s.sh}')` : '');
     const l = ac[s.driver].lines.find(x => x.type === 'shift' && x.s.key === s.key);
-    const st = !l ? `<span class="badge b-up">Starts ${s.sh === 'day' ? '8 AM' : '8 PM'}</span>`
+    const nowS = nowStr(), on = !l && nowS >= (s.sh === 'day' ? s.date + ' 08:00' : s.date + ' 20:00');
+    const st = !l ? `<span class="badge b-up">${on ? 'On now · till ' + (s.sh === 'day' ? '8 PM' : '8 AM') : 'Starts ' + (s.sh === 'day' ? '8 AM' : '8 PM')}</span>`
       : l.status === 'wait' ? '<span class="badge b-up">Waiting Uber report</span>'
       : l.status === 'paid' || l.status === 'zero' ? '<span class="badge b-paid">Paid</span>'
       : l.status === 'extra' ? '<span class="badge b-paid">Uber &gt; rent</span>'
