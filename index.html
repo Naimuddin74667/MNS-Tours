@@ -694,7 +694,7 @@ function quickPay(id, amt, key) {
 /* ── SHIFTS: who drove each shift; tap to change ── */
 let shiftsUpTo = 0;
 PAGES.shifts = () => {
-  const t = today(), from = SET().rulesFrom, to = addD(t, 3);
+  const t = today(), from = SET().rulesFrom, to = t;   // up to today only
   const days = []; for (let d = to; d >= from && days.length < 45 + shiftsUpTo; d = addD(d, -1)) days.push(d);
   let lastM = '';
   const rows = days.map(d => {
