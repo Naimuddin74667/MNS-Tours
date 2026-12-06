@@ -88,11 +88,38 @@ nav.tabs button.on { color:var(--ink); } nav.tabs button.on i { filter:none; }
 .login { max-width:380px; margin:12vh auto 0; }
 .login img { width:64px; height:64px; border-radius:18px; display:block; margin:0 auto 12px; }
 .trip { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-top:1px solid var(--line); }
+nav.tabs .brand { display:none; align-items:center; gap:10px; padding:0 6px 18px; font-weight:800; font-size:17px; }
+nav.tabs .brand img { width:36px; height:36px; border-radius:10px; }
+/* ── PC / tablet: sidebar instead of the bottom bar, two columns, centred dialogs ── */
+.cols { display:block; }
+@media (min-width: 900px) {
+  html, body { font-size:15px; }
+  .app { max-width:1240px; padding:0 28px 40px 268px; }
+  header.top { padding:20px 2px 6px; }
+  nav.tabs { top:0; bottom:0; right:auto; width:236px; border-top:0; border-right:1px solid var(--line); flex-direction:column; justify-content:flex-start; padding:20px 14px; }
+  nav.tabs .in { flex-direction:column; gap:4px; }
+  nav.tabs .brand { display:flex; }
+  nav.tabs button { display:flex; align-items:center; gap:12px; text-align:left; padding:11px 14px; font-size:14px; border-radius:12px; flex:none; }
+  nav.tabs button i { display:inline-block; width:24px; text-align:center; font-size:18px; }
+  nav.tabs button.on { background:var(--acc-soft); }
+  header.top img, header.top .t { display:none; }
+  h2.pg { font-size:28px; margin-top:0; }
+  .cols { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:16px; align-items:start; }
+  .cols.even { grid-template-columns:1fr 1fr; }
+  .kpis { grid-template-columns:repeat(4, 1fr); }
+  .cols .kpis { grid-template-columns:1fr 1fr; }
+  .ov { align-items:center; }
+  .sheet { max-width:520px; border-radius:22px; max-height:86vh; }
+  .toast { bottom:30px; }
+  .day-row { grid-template-columns:80px 1fr 1fr; }
+  .li.tap:hover, .chip:hover, .btn:hover { filter:brightness(.97); }
+}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <nav class="tabs" id="tabs" style="display:none"><div class="in">
+  <div class="brand"><img src="logo-192.png" alt="">MNS Tours</div>
   <button data-p="home" onclick="go('home')"><i>🏠</i>Home</button>
   <button data-p="shifts" onclick="go('shifts')"><i>🗓</i>Shifts</button>
   <button data-p="drivers" onclick="go('drivers')"><i>👤</i>Drivers</button>
@@ -341,11 +368,11 @@ PAGES.home = () => {
   const profit = got - spent - emi;
   const next = (S.vehicles || []).map(v => emiSchedule(v).find(r => !r.exp)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date))[0];
   const ab = accountBalance();
-  return `<h2 class="pg">Today</h2>
+  return `<h2 class="pg">Today</h2><div class="cols"><div>
     <div class="card"><h3>Collection <span class="muted small">${fdl(t)}</span></h3>
       ${SHIFTS.map(sh => card(slot(t, sh))).join('')}
       <div class="mhead">Yesterday</div>${SHIFTS.map(sh => card(slot(y, sh))).join('')}
-    </div>
+    </div></div><div>
     <div class="card"><h3>Drivers</h3><div class="list">
       ${S.drivers.filter(d => d.active !== false).map(d => { const b = ac[d.id].bal; return li(esc(d.name), balWords(d.id, b), inr2(Math.abs(b)), `go('drivers');selDrv('${d.id}')`, b > 0.5 ? 'neg' : b < -0.5 ? 'pos' : ''); }).join('')}
     </div></div>
@@ -357,7 +384,7 @@ PAGES.home = () => {
     <div class="card"><h3>Business account</h3>
       <div class="row"><span class="muted">Should be in the account</span><b class="${ab.bal >= 0 ? '' : 'neg'}" style="font-size:20px">${inr(ab.bal)}</b></div>
       ${next ? `<div class="row small" style="margin-top:8px"><span>Next EMI ${inr(next.amount)} on ${fd(next.date)}</span>${ab.bal >= next.amount ? '<span class="pos">covered ✓</span>' : `<span class="neg">short ${inr(next.amount - ab.bal)}</span>`}</div>` : ''}
-    </div>`;
+    </div></div></div>`;
 };
 function quickPay(id, amt, key) {
   if (!canEdit()) return;
@@ -382,10 +409,10 @@ PAGES.shifts = () => {
   const R = (S.roster || []).slice().sort((a, b) => a.from.localeCompare(b.from));
   return `<h2 class="pg">Shifts</h2>
     ${canEdit() ? `<div class="btns" style="margin-bottom:12px"><button class="btn dark" onclick="openSwap()">⇄ They swapped</button></div>` : ''}
-    <div class="card"><div class="muted small">Tap a shift if someone extended (covered the other's shift) or the car was off. Day = ☀, Night = ☾ · ${inr(SET().shiftRent)} per shift.</div>${rows}
+    <div class="cols"><div class="card"><div class="muted small">Tap a shift if someone extended (covered the other's shift) or the car was off. Day = ☀, Night = ☾ · ${inr(SET().shiftRent)} per shift.</div>${rows}
       ${days[days.length - 1] > from ? `<button class="btn sm block" style="margin-top:8px" onclick="shiftsUpTo+=45;render()">Show older</button>` : ''}</div>
     <div class="card"><h3>Normal pattern</h3><div class="list">${R.map((r, i) => li(`From ${fdl(r.from)}`, `☀ Day ${esc(first(r.day))} · ☾ Night ${esc(first(r.night))}${r.dbl ? ' · double by ' + esc(first(r.dbl)) : ''}`,
-      canEdit() && i === R.length - 1 && i > 0 ? `<button class="btn sm danger" onclick="undoSwap()">Undo</button>` : '')).join('')}</div></div>`;
+      canEdit() && i === R.length - 1 && i > 0 ? `<button class="btn sm danger" onclick="undoSwap()">Undo</button>` : '')).join('')}</div></div></div>`;
 };
 function openSlot(date, sh) {
   if (!canEdit()) return;
@@ -461,17 +488,17 @@ PAGES.drivers = () => {
   };
   return `<h2 class="pg">Drivers</h2>
     <div class="seg">${ds.map(x => `<button class="${x.id === DSEL ? 'on' : ''}" onclick="selDrv('${x.id}')">${esc(x.name)}</button>`).join('')}</div>
-    <div class="card"><div class="muted small">${balWords(d.id, b)}</div><div class="big ${b > 0.5 ? 'neg' : b < -0.5 ? 'pos' : ''}">${inr2(Math.abs(b))}</div>
+    <div class="cols"><div><div class="card"><div class="muted small">${balWords(d.id, b)}</div><div class="big ${b > 0.5 ? 'neg' : b < -0.5 ? 'pos' : ''}">${inr2(Math.abs(b))}</div>
       <div class="muted small" style="margin-top:2px">${inr(SET().shiftRent)} per shift${d.uberId ? ' · Uber money to you from ' + fd(SET().uberToOwnerFrom) : ''}${d.phone ? ' · ' + esc(d.phone) : ''}</div>
       ${canEdit() ? `<div class="btns" style="margin-top:12px"><button class="btn pri" onclick="openPay('','${d.id}')">+ Payment</button>
         ${d.uberId ? `<button class="btn" onclick="uberImport('${d.id}')">⬆ Uber report</button>` : ''}
         <button class="btn" onclick="shareWa('${d.id}')">WhatsApp</button><button class="btn" onclick="openHist('','${d.id}')">+ Adjustment</button></div>` : ''}
       ${A.U.loose.length ? `<div class="small neg" style="margin-top:10px">${A.U.loose.length} Uber trip(s) fall outside ${esc(first(d.id))}'s shifts — check the Shifts page.</div>` : ''}
-    </div>
+    </div></div>
     <div class="card"><div class="row" style="margin-bottom:6px"><button class="btn sm" ${mi > 0 ? '' : 'disabled'} onclick="DMON='${months[mi - 1] || ''}';render()">‹</button><b>${mlabel(DMON)}</b>
       <button class="btn sm" ${mi < months.length - 1 ? '' : 'disabled'} onclick="DMON='${months[mi + 1] || ''}';render()">›</button></div>
       <div class="list">${ls.map(row).join('') || '<div class="empty">Nothing this month</div>'}</div>
-      <div class="muted small" style="margin-top:8px">+ = he owes more · − = paid / Uber money that reached you${DMON < SET().rulesFrom.slice(0, 7) || ls.some(l => l.type === 'old') ? ' · "old" = imported from the old app, tap to correct' : ''}</div></div>`;
+      <div class="muted small" style="margin-top:8px">+ = he owes more · − = paid / Uber money that reached you${DMON < SET().rulesFrom.slice(0, 7) || ls.some(l => l.type === 'old') ? ' · "old" = imported from the old app, tap to correct' : ''}</div></div></div>`;
 };
 function openShift(id, key) {
   const A = account(id), l = A.lines.find(x => x.type === 'shift' && x.s.key === key); if (!l) return;
@@ -561,11 +588,11 @@ MONEY.summary = () => {
   const t = totals(), pct = t.cashOut > 0 ? Math.min(100, t.rent / t.cashOut * 100) : 0, ab = accountBalance();
   const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); months.push(ymd(d).slice(0, 7)); }
   const mrow = m => { const ex = (S.expenses || []).filter(e => e.date.startsWith(m)); const inn = moneyIn(m + '-01', m + '-31'), out = sum(ex, e => num(e.amount)); return li(mlabel(m), 'In ' + inr(inn) + ' · Out ' + inr(out), inr(inn - out), '', inn - out >= 0 ? 'pos' : 'neg'); };
-  return `<div class="card"><h3>All time</h3><div class="kpis">${kpi('Money received', inr(t.rent), 'pos')}${kpi('Spent so far', inr(t.cashOut), 'neg')}${kpi('Net', inr(t.net), t.net >= 0 ? 'pos' : 'neg')}${kpi('Loan left', inr(t.loanLeft) + ' · ' + t.emisLeft + ' EMIs')}</div></div>
+  return `<div class="cols even"><div><div class="card"><h3>All time</h3><div class="kpis">${kpi('Money received', inr(t.rent), 'pos')}${kpi('Spent so far', inr(t.cashOut), 'neg')}${kpi('Net', inr(t.net), t.net >= 0 ? 'pos' : 'neg')}${kpi('Loan left', inr(t.loanLeft) + ' · ' + t.emisLeft + ' EMIs')}</div></div>
     <div class="card"><h3>Money back</h3><div class="muted small">Received ${inr(t.rent)} of ${inr(t.cashOut)} spent</div><div class="bar" style="margin:8px 0"><span style="width:${pct.toFixed(1)}%"></span></div>
-      <div class="small">Full cost (car ${inr(t.carTotal)} incl. interest ${inr(t.interest)} + other ${inr(t.running)}). ${t.toBreakEven > 0 ? 'Still needed to break even: <b class="neg">' + inr(t.toBreakEven) + '</b>' : '<b class="pos">Broken even 🎉</b>'}</div></div>
+      <div class="small">Full cost (car ${inr(t.carTotal)} incl. interest ${inr(t.interest)} + other ${inr(t.running)}). ${t.toBreakEven > 0 ? 'Still needed to break even: <b class="neg">' + inr(t.toBreakEven) + '</b>' : '<b class="pos">Broken even 🎉</b>'}</div></div></div><div>
     <div class="card"><h3>Business account</h3><div class="list">${li('Received into account', 'Driver payments + Uber payouts', inr(ab.rentIn))}${li('Paid from rent', 'EMIs & costs marked "From rent"', '−' + inr(ab.fromRent))}${ab.taken ? li('Profit taken', '', '−' + inr(ab.taken)) : ''}${li('<b>Should be in account</b>', '', inr(ab.bal), '', ab.bal >= 0 ? '' : 'neg')}</div></div>
-    <div class="card"><h3>Last 6 months</h3><div class="list">${months.reverse().map(mrow).join('')}</div></div>`;
+    <div class="card"><h3>Last 6 months</h3><div class="list">${months.reverse().map(mrow).join('')}</div></div></div></div>`;
 };
 MONEY.expenses = () => {
   const ex = (S.expenses || []).slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -606,9 +633,9 @@ MONEY.loan = () => (S.vehicles || []).map(v => {
 }).join('');
 MONEY.partners = () => {
   const rows = partnerSettlement(), tr = (S.transfers || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-  return rows.map(r => `<div class="card"><h3>${esc(r.name)} · ${r.share}% <span class="tag ${Math.abs(r.balance) < 1 ? '' : r.balance > 0 ? 'ok' : 'due'}">${Math.abs(r.balance) < 1 ? 'Even' : r.balance > 0 ? 'Gets ' + inr(r.balance) : 'Owes ' + inr(-r.balance)}</span></h3><div class="list">
+  return '<div class="cols even">' + rows.map(r => `<div class="card"><h3>${esc(r.name)} · ${r.share}% <span class="tag ${Math.abs(r.balance) < 1 ? '' : r.balance > 0 ? 'ok' : 'due'}">${Math.abs(r.balance) < 1 ? 'Even' : r.balance > 0 ? 'Gets ' + inr(r.balance) : 'Owes ' + inr(-r.balance)}</span></h3><div class="list">
       ${li('Put into the car', 'Own money', inr(r.paidOut))}${r.rentKept ? li('Rent kept personally', '', inr(r.rentKept)) : ''}${r.profitTaken ? li('Profit taken', '', inr(r.profitTaken)) : ''}
-      ${r.settleOut ? li('Paid to partner', '', inr(r.settleOut)) : ''}${r.settleIn ? li('Received from partner', '', inr(r.settleIn)) : ''}${li('Fair share', r.share + '% of what partners put in', inr(r.fair))}</div></div>`).join('')
+      ${r.settleOut ? li('Paid to partner', '', inr(r.settleOut)) : ''}${r.settleIn ? li('Received from partner', '', inr(r.settleIn)) : ''}${li('Fair share', r.share + '% of what partners put in', inr(r.fair))}</div></div>`).join('') + '</div>'
     + `<div class="card"><h3>Money between partners</h3>${canEdit() ? `<div class="btns" style="margin-bottom:8px"><button class="btn pri sm" onclick="openTr('','settle')">+ Paid to partner</button><button class="btn sm" onclick="openTr('','withdraw')">+ Took profit</button></div>` : ''}
       <div class="list">${tr.map(t => li(t.type === 'settle' ? esc(pname(t.from)) + ' → ' + esc(pname(t.to)) : esc(pname(t.to)) + ' took profit', fd(t.date) + (t.note ? ' · ' + esc(t.note) : ''), inr(t.amount), canEdit() ? `openTr('${t.id}')` : '')).join('') || '<div class="empty">Nothing yet</div>'}</div></div>`;
 };
@@ -634,20 +661,20 @@ function delTr(tid) { if (!confirm('Delete?')) return; S.transfers = S.transfers
 /* ── MORE: settings, data ── */
 PAGES.more = () => {
   const st = SET(), e = canEdit();
-  return `<h2 class="pg">More</h2>
+  return `<h2 class="pg">More</h2><div class="cols even"><div>
     <div class="card"><h3>Rules</h3><div class="list">
       ${li('Rent per shift', '☀ Day and ☾ Night each', inr(st.shiftRent), e ? `editSet('shiftRent','Rent per shift (₹)','number')` : '')}
       ${li('New system from', 'Shifts + direct rent. Before this: old-app figures', fd(st.rulesFrom), e ? `editSet('rulesFrom','New system from','date')` : '')}
       ${li('Uber money to your bank from', 'Before this, Uber paid Naushad\'s bank', fd(st.uberToOwnerFrom), e ? `editSet('uberToOwnerFrom','Uber money to your bank from','date')` : '')}
     </div></div>
     <div class="card"><h3>Drivers</h3><div class="list">${S.drivers.map(d => li(esc(d.name), (d.phone ? esc(d.phone) + ' · ' : '') + (d.uberId ? 'Uber Fleet driver' : 'no Uber data') + (d.active === false ? ' · left' : ''), '', e ? `openDrv('${d.id}')` : '')).join('')}</div></div>
-    <div class="card"><h3>Car</h3><div class="list">${(S.vehicles || []).map(v => li(esc(v.regNo || ''), esc(v.name || '') + ' · bought ' + (v.purchaseDate ? fd(v.purchaseDate) : '—'), inr(v.price), e ? `openVeh('${v.id}')` : '')).join('')}</div></div>
+    </div><div><div class="card"><h3>Car</h3><div class="list">${(S.vehicles || []).map(v => li(esc(v.regNo || ''), esc(v.name || '') + ' · bought ' + (v.purchaseDate ? fd(v.purchaseDate) : '—'), inr(v.price), e ? `openVeh('${v.id}')` : '')).join('')}</div></div>
     <div class="card"><h3>Data</h3><div class="list">
       ${li('Download backup', 'Everything in this app as a file', '⬇', 'backup()')}
       ${li('Old app (Car Book)', 'Untouched — open it to look at old screens', '↗', `window.open('${OLD_APP}','_blank')`)}
       ${e ? li('Re-import from old app', 'Starts this app again from the old data — your changes here are lost', '↻', 'reimport()', 'neg') : ''}
     </div></div>
-    <button class="btn block" onclick="logout()">Log out</button>
+    <button class="btn block" onclick="logout()">Log out</button></div></div>
     <div class="muted small" style="text-align:center;margin:14px 0">MNS Tours v2 · saved ${SAVED_AT ? new Date(SAVED_AT).toLocaleString('en-IN') : '—'}</div>`;
 };
 function editSet(k, label, type) {
