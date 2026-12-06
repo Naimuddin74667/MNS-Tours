@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MNS Tours</title>
+<meta name="theme-color" content="#16181d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── MNS Tours v2 — owner portal. Light, mobile-first, taxi-yellow accent ── */
+:root {
+  --bg:#f4f3ef; --card:#fff; --ink:#16181d; --ink2:#3b3f47; --mute:#757a84; --line:#e8e6e0; --soft:#f0eee8;
+  --acc:#ffc83d; --acc-soft:#fff4d4; --green:#12805c; --green-soft:#e3f4ec; --red:#c2410c; --red-soft:#fdece4;
+  --blue:#2f5bd3; --blue-soft:#e8eefc; --night:#2b2f7a; --night-soft:#e9eaf8; --r:16px;
+  --font:'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html, body { background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; }
+button, input, select, textarea { font:inherit; color:inherit; }
+.app { max-width:640px; margin:0 auto; min-height:100vh; padding:0 14px calc(92px + env(safe-area-inset-bottom)); }
+header.top { position:sticky; top:0; z-index:20; background:var(--bg); display:flex; align-items:center; gap:10px; padding:14px 2px 10px; }
+header.top img { width:34px; height:34px; border-radius:10px; }
+header.top .t { font-weight:800; font-size:17px; line-height:1.1; }
+header.top .s { font-size:12px; color:var(--mute); }
+header.top .sp { flex:1; }
+.dot { width:9px; height:9px; border-radius:50%; background:#bbb; }
+.dot[data-s=ok] { background:var(--green); } .dot[data-s=busy] { background:var(--acc); } .dot[data-s=err] { background:var(--red); }
+h2.pg { font-size:24px; font-weight:800; margin:6px 2px 12px; letter-spacing:-.3px; }
+.card { background:var(--card); border-radius:var(--r); padding:16px; margin-bottom:12px; box-shadow:0 1px 0 var(--line); }
+.card h3 { font-size:14px; font-weight:700; color:var(--ink2); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.muted { color:var(--mute); } .small { font-size:12px; } .pos { color:var(--green); } .neg { color:var(--red); }
+.big { font-size:30px; font-weight:800; letter-spacing:-.5px; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.list > * + * { border-top:1px solid var(--line); }
+.li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 0; }
+.li.tap { cursor:pointer; } .li .l { min-width:0; } .li .t { font-weight:600; font-size:14px; } .li .s { font-size:12px; color:var(--mute); margin-top:2px; }
+.li .r { text-align:right; white-space:nowrap; font-weight:700; font-size:14px; }
+.btn { border:0; border-radius:12px; padding:11px 16px; font-weight:700; font-size:14px; background:var(--soft); cursor:pointer; }
+.btn.pri { background:var(--acc); color:var(--ink); } .btn.dark { background:var(--ink); color:#fff; } .btn.danger { background:var(--red-soft); color:var(--red); }
+.btn.sm { padding:7px 12px; font-size:13px; border-radius:10px; } .btn.block { width:100%; }
+.btn:disabled { opacity:.4; }
+.btns { display:flex; gap:8px; flex-wrap:wrap; }
+.seg { display:flex; background:var(--soft); border-radius:12px; padding:4px; gap:4px; margin-bottom:12px; overflow-x:auto; }
+.seg button { flex:1; border:0; background:none; padding:8px 10px; border-radius:9px; font-weight:700; font-size:13px; color:var(--mute); white-space:nowrap; cursor:pointer; }
+.seg button.on { background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.kpi { background:var(--soft); border-radius:12px; padding:10px 12px; } .kpi small { display:block; font-size:11px; color:var(--mute); font-weight:600; } .kpi b { font-size:17px; }
+.tag { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--soft); color:var(--ink2); }
+.tag.day { background:var(--acc-soft); color:#8a5a00; } .tag.night { background:var(--night-soft); color:var(--night); }
+.tag.ok { background:var(--green-soft); color:var(--green); } .tag.due { background:var(--red-soft); color:var(--red); } .tag.old { background:#eee; color:#666; }
+/* Collection cards */
+.slot { border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:10px; }
+.slot .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.slot .who { font-weight:800; font-size:16px; } .slot .amt { font-weight:800; font-size:18px; }
+.slot .ln { display:flex; justify-content:space-between; font-size:13px; color:var(--ink2); margin-top:4px; }
+/* Shift board */
+.day-row { display:grid; grid-template-columns:64px 1fr 1fr; gap:8px; align-items:stretch; padding:7px 0; }
+.day-row .d { font-size:12px; color:var(--mute); line-height:1.2; padding-top:4px; } .day-row .d b { display:block; font-size:16px; color:var(--ink); }
+.day-row.today .d b { color:var(--blue); }
+.chip { border:0; border-radius:12px; padding:9px 10px; text-align:left; cursor:pointer; font-size:13px; font-weight:700; }
+.chip small { display:block; font-weight:600; font-size:11px; opacity:.75; margin-top:1px; }
+.chip.day { background:var(--acc-soft); } .chip.night { background:var(--night-soft); color:var(--night); }
+.chip.off { background:#ececec; color:#888; text-decoration:line-through; } .chip.chg { outline:2px dashed var(--ink2); outline-offset:-2px; }
+.chip.empty { background:var(--soft); color:var(--mute); }
+.mhead { font-size:12px; font-weight:800; color:var(--mute); text-transform:uppercase; letter-spacing:.6px; margin:14px 0 2px; }
+/* bottom nav */
+nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--card); border-top:1px solid var(--line); display:flex; justify-content:center; padding-bottom:env(safe-area-inset-bottom); }
+nav.tabs .in { display:flex; width:100%; max-width:640px; }
+nav.tabs button { flex:1; border:0; background:none; padding:9px 0 10px; font-size:11px; font-weight:700; color:var(--mute); cursor:pointer; }
+nav.tabs button i { display:block; font-style:normal; font-size:20px; line-height:1.3; }
+nav.tabs button.on { color:var(--ink); } nav.tabs button.on i { filter:none; }
+/* sheet */
+.ov { position:fixed; inset:0; background:rgba(15,17,22,.45); z-index:50; display:none; align-items:flex-end; justify-content:center; }
+.ov.open { display:flex; }
+.sheet { background:var(--card); width:100%; max-width:640px; max-height:92vh; overflow:auto; border-radius:22px 22px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); }
+.sheet h3 { font-size:18px; font-weight:800; margin-bottom:4px; } .sheet .sub { font-size:13px; color:var(--mute); margin-bottom:14px; }
+.fld { margin-bottom:12px; } .fld label { display:block; font-size:12px; font-weight:700; color:var(--mute); margin-bottom:5px; }
+.fld input, .fld select, .fld textarea { width:100%; border:1px solid var(--line); background:var(--bg); border-radius:12px; padding:11px 12px; font-size:15px; }
+.pick { display:flex; gap:8px; flex-wrap:wrap; } .pick button { flex:1; min-width:90px; border:2px solid var(--line); background:var(--card); border-radius:12px; padding:11px 8px; font-weight:700; cursor:pointer; }
+.pick button.on { border-color:var(--ink); background:var(--acc-soft); }
+.toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; font-size:14px; font-weight:600; z-index:60; display:none; }
+.empty { text-align:center; color:var(--mute); padding:20px 0; font-size:13px; }
+.bar { height:8px; background:var(--soft); border-radius:8px; overflow:hidden; } .bar span { display:block; height:100%; background:var(--green); }
+.login { max-width:380px; margin:12vh auto 0; }
+.login img { width:64px; height:64px; border-radius:18px; display:block; margin:0 auto 12px; }
+.trip { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav class="tabs" id="tabs" style="display:none"><div class="in">
+  <button data-p="home" onclick="go('home')"><i>🏠</i>Home</button>
+  <button data-p="shifts" onclick="go('shifts')"><i>🗓</i>Shifts</button>
+  <button data-p="drivers" onclick="go('drivers')"><i>👤</i>Drivers</button>
+  <button data-p="money" onclick="go('money')"><i>₹</i>Money</button>
+  <button data-p="more" onclick="go('more')"><i>⋯</i>More</button>
+</div></nav>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="uber-report.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MNS Tours — owner portal v2
+   One state object (S) saved on the server (t2_state). Uber rows come from the shared uber_txns table.
+
+   Rules (from S.settings.rulesFrom, default 1 Dec 2026):
+     • Every date has two shifts: ☀ Day and ☾ Night. Each shift has one driver → he owes ₹600 (S.settings.shiftRent).
+     • Who drives: S.roster = [{from, day, night}] (normal pattern, changed by "Swap")
+                   S.slots  = {'YYYY-MM-DD|day': {driver} | {off:true}}  (one-off: extended / car off)
+     • Each driver pays the owner directly (S.payments).
+     • Uber driver (Siddique): Uber online money goes to the owner's bank (from settings.uberToOwnerFrom),
+       so for each of his shifts he owes  ₹600 − what Uber sent for that shift.
+       Shift windows for Uber trips: Day D = D 12 AM → D+1 12 AM · Night D = D 12 PM → D+1 12 PM
+       (a trip goes to his earliest shift whose window holds it).
+   Before rulesFrom: the old system's figures, imported line by line (S.history) — editable.
+   ═══════════════════════════════════════════════════════════════════ */
+const API = 'https://mns-tours.naimuddinshaikh74667.workers.dev';
+const AUTH_KEY = 'mnst2_auth_v1';
+const OLD_APP = 'https://naimuddin74667.github.io/Tomahawk/Test/Car-Book/';
+
+/* ── helpers ── */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const r2 = x => Math.round(x * 100) / 100;
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(new Date());
+const nowStr = () => { const d = new Date(); return ymd(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const fd = s => pd(s).toLocaleDateString('en-IN', { day:'numeric', month:'short' });
+const fdl = s => pd(s).toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' });
+const mlabel = m => pd(m + '-01').toLocaleDateString('en-IN', { month:'long', year:'numeric' });
+function inr(x, dec) { const a = Math.abs(r2(x)); const s = a.toLocaleString('en-IN', { minimumFractionDigits: dec && a % 1 ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }); return (x < -0.004 ? '−₹' : '₹') + s; }
+const inr2 = x => inr(x, true);
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2000); }
+
+/* ── server ── */
+const auth = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; } };
+const canEdit = () => (auth() || {}).role === 'owner';
+async function api(path, opts = {}) {
+  const a = auth();
+  const res = await fetch(API + path, { ...opts, headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.token } : {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/login') { localStorage.removeItem(AUTH_KEY); boot(); throw new Error('Logged out'); }
+  return { status: res.status, body };
+}
+let S = null, SAVED_AT = null, UBER = [], PAGE = 'home', saveT = null;
+function setDot(s) { const d = $('dot'); if (d) d.dataset.s = s; }
+function save() {
+  if (!canEdit()) return;
+  setDot('busy'); clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    try {
+      const r = await api('/state', { method: 'PUT', body: JSON.stringify({ data: S, savedAt: SAVED_AT }) });
+      if (r.status === 409) { toast('Changed on another device — reloading'); await loadState(); render(); return; }
+      if (r.status >= 400) throw new Error(r.body.error);
+      SAVED_AT = r.body.savedAt; setDot('ok');
+    } catch (e) { setDot('err'); toast('Not saved — check internet'); }
+  }, 400);
+}
+async function loadState() { const r = await api('/state'); if (r.status >= 400) throw new Error(r.body.error || 'Server error'); S = r.body.data; SAVED_AT = r.body.savedAt; }
+async function loadUber() { try { const r = await api('/uber'); if (r.status < 400) UBER = r.body.rows || []; } catch {} }
+
+/* ═══════════════ Engine ═══════════════ */
+const SET = () => S.settings;
+const drv = id => S.drivers.find(d => d.id === id);
+const dname = id => id ? (drv(id) || {}).name || '—' : '—';
+const first = id => String(dname(id)).split(' ')[0];
+const other = id => (S.drivers.find(d => d.id !== id && d.active !== false) || {}).id;
+// Normal pattern for a date (last roster line on or before it)
+function rosterOn(date) { let r = null; (S.roster || []).forEach(x => { if (x.from <= date && (!r || x.from >= r.from)) r = x; }); return r; }
+const SHIFTS = ['day', 'night'];
+const slotKey = (date, sh) => date + '|' + sh;
+/* One shift: {date, sh, key, driver (id|null), off, ov (one-off change), start, end (Uber window), due (when rent counts)} */
+function slot(date, sh) {
+  const key = slotKey(date, sh), o = (S.slots || {})[key], r = rosterOn(date);
+  const base = r ? r[sh] : null;
+  const off = !!(o && o.off), driver = off ? null : (o && o.driver) || base;
+  return { date, sh, key, driver, base, off, ov: !!o, note: o && o.note || '',
+    start: sh === 'day' ? date + ' 00:00' : date + ' 12:00', end: sh === 'day' ? addD(date, 1) + ' 00:00' : addD(date, 1) + ' 12:00',
+    due: date + (sh === 'day' ? ' 08:00' : ' 20:00'), rent: off || !driver ? 0 : num(SET().shiftRent) };
+}
+const started = s => s.due <= nowStr();
+function slotsBetween(from, to) { const out = []; for (let d = from; d <= to; d = addD(d, 1)) SHIFTS.forEach(sh => out.push(slot(d, sh))); return out; }
+const shLabel = s => s.sh === 'day' ? '☀ ' + fd(s.date) + ' day' : '☾ ' + (fd(s.date).split(' ')[0] + '–' + fd(addD(s.date, 1))) + ' night';
+
+/* Uber: rows of one driver → his shifts. Returns {bySlot:{key:{trips,pass,online,cash,toll,earned,toBank}}, until, loose:[rows outside his shifts]} */
+const rowAt = r => r.date + ' ' + (String(r.time || '').slice(0, 5) || '00:00');
+function dataUntil(rows) {   // latest row rounded up to the next 12 AM / 12 PM (Fleet Hub windows end there)
+  const m = rows.reduce((t, r) => rowAt(r) > t ? rowAt(r) : t, '');
+  if (!m) return '';
+  return m.slice(11) < '12:00' ? m.slice(0, 10) + ' 12:00' : addD(m.slice(0, 10), 1) + ' 00:00';
+}
+const UC = {};
+function uberOf(d) {
+  if (!d || !d.uberId) return { bySlot: {}, until: '', loose: [] };
+  const rows = UBER.filter(r => r.driverId === d.uberId && (r.kind === 'trip' || r.kind === 'pass') && r.date >= addD(SET().rulesFrom, -1));
+  const ck = d.id + rows.length + JSON.stringify(S.roster) + JSON.stringify(S.slots) + SET().rulesFrom;
+  if (UC[d.id] && UC[d.id].ck === ck) return UC[d.id];
+  const bySlot = {}, loose = [];
+  rows.forEach(r => {
+    const at = rowAt(r);
+    const cands = [addD(r.date, -1), r.date].flatMap(dt => SHIFTS.map(sh => slot(dt, sh)))
+      .filter(s => s.driver === d.id && s.date >= SET().rulesFrom && at >= s.start && at < s.end).sort((a, b) => a.start.localeCompare(b.start));
+    if (!cands.length) { if (r.date >= SET().rulesFrom) loose.push(r); return; }
+    const k = cands[0].key, b = bySlot[k] = bySlot[k] || { trips: [], pass: 0, online: 0, cash: 0, toll: 0, earned: 0 };
+    if (r.kind === 'pass') b.pass += num(r.pass);
+    else { b.trips.push(r); b.online += num(r.paid); b.cash += num(r.cash); b.toll += num(r.toll); b.earned += num(r.paid) + num(r.cash) - num(r.toll); }
+  });
+  Object.values(bySlot).forEach(b => { ['pass', 'online', 'cash', 'toll', 'earned'].forEach(k => b[k] = r2(b[k])); b.toBank = r2(b.online - b.pass); });
+  return (UC[d.id] = { ck, bySlot, until: dataUntil(UBER.filter(r => r.driverId === d.uberId && (r.kind === 'trip' || r.kind === 'pass'))), loose });
+}
+
+/* A driver's account: every line that changes what he owes, oldest first.
+   line: {date, at, type:'old'|'shift'|'pay', label, debit (+ he owes more), credit (− owes less), ...}
+   Shift line debit = rent; credit = Uber money that reached the owner (Uber driver, covered shifts only). */
+function account(id) {
+  const d = drv(id), U = uberOf(d), lines = [];
+  (S.history || []).filter(h => h.driverId === id).forEach(h => lines.push({ date: h.date, at: h.date + ' 00:00', type: 'old', h,
+    label: h.label || h.kind, debit: h.kind === 'charge' ? num(h.amount) : 0, credit: h.kind !== 'charge' ? num(h.amount) : 0 }));
+  const to = today();
+  slotsBetween(SET().rulesFrom, addD(to, 1)).filter(s => s.driver === id && started(s)).forEach(s => {
+    const u = U.bySlot[s.key], uberHere = !!d.uberId && s.date >= SET().uberToOwnerFrom;
+    const covered = uberHere && !!U.until && s.end <= U.until;
+    lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, waiting: uberHere && !covered,
+      label: shLabel(s), debit: s.rent, credit: covered && u ? u.toBank : 0 });
+  });
+  (S.payments || []).filter(p => p.driverId === id).forEach(p => lines.push({ date: p.date, at: p.date + ' 23:59', type: 'pay', p,
+    label: 'Paid' + (p.mode ? ' · ' + p.mode : ''), debit: 0, credit: num(p.amount) }));
+  lines.sort((a, b) => a.at.localeCompare(b.at));
+  let bal = 0; lines.forEach(l => { l.net = r2(l.debit - l.credit); bal = r2(bal + l.net); l.bal = bal; });
+  // Status of each shift: money paid (and Uber money above the rent) clears the OLDEST unpaid amounts first
+  const queue = []; let spare = 0;   // spare = money paid ahead (advance), used by the next amounts due
+  lines.forEach(l => {
+    if (l.net > 0.004) { const t = Math.min(spare, l.net); spare = r2(spare - t); l.left = r2(l.net - t); if (l.left > 0.004) queue.push(l); }
+    else if (l.net < -0.004) { let pay = -l.net; while (pay > 0.004 && queue.length) { const q = queue[0], t = Math.min(pay, q.left); q.left = r2(q.left - t); pay = r2(pay - t); if (q.left < 0.005) queue.shift(); } spare = r2(spare + pay); }
+  });
+  lines.filter(l => l.type === 'shift').forEach(l => {
+    l.status = l.net < -0.004 ? 'extra' : l.net <= 0.004 ? (l.debit ? 'paid' : 'zero') : l.left < 0.005 ? 'paid' : l.left < l.net - 0.004 ? 'part' : 'due';
+    if (l.waiting) l.status = 'wait';
+  });
+  return { d, lines, bal, U };
+}
+const balWords = (id, b) => b > 0.5 ? first(id) + ' owes you' : b < -0.5 ? 'You owe ' + first(id) : first(id) + ' · all clear';
+
+/* ── Money totals (all time, old + new) ── */
+const isEmi = e => e.category === 'EMI';
+function uberPayoutsToOwner(from, to) {
+  const ids = S.drivers.filter(d => d.uberId).map(d => d.uberId);
+  return r2(sum(UBER.filter(r => r.kind === 'payout' && ids.includes(r.driverId) && r.date >= SET().uberToOwnerFrom && (!from || r.date >= from) && (!to || r.date <= to)), r => num(r.payout)));
+}
+function moneyIn(from, to) { return r2(sum((S.payments || []).filter(p => (!from || p.date >= from) && (!to || p.date <= to) && p.receivedBy !== 'none'), p => num(p.amount)) + uberPayoutsToOwner(from, to)); }
+function emiSchedule(v) {
+  if (!v.emiStartDate || !v.tenure) return [];
+  return Array.from({ length: num(v.tenure) }, (_, i) => {
+    const d = pd(v.emiStartDate); d.setMonth(d.getMonth() + i);
+    return { no: i + 1, date: ymd(d), amount: num(v.emi), exp: (S.expenses || []).find(e => isEmi(e) && num(e.emiNo) === i + 1 && (e.vehicleId || S.vehicles[0].id) === v.id) };
+  });
+}
+function totals() {
+  const vs = S.vehicles || [], ex = S.expenses || [];
+  const rent = moneyIn(), emiPaid = sum(ex.filter(isEmi), e => num(e.amount)), running = sum(ex.filter(e => !isEmi(e)), e => num(e.amount));
+  const down = sum(vs, v => num(v.downPayment)), cashOut = down + emiPaid + running;
+  const interest = sum(vs, v => Math.max(0, num(v.emi) * num(v.tenure) - num(v.loanAmount)));
+  const carTotal = sum(vs, v => num(v.price)) + interest;
+  const emisLeft = sum(vs, v => emiSchedule(v).filter(r => !r.exp).length), loanLeft = sum(vs, v => emiSchedule(v).filter(r => !r.exp).length * num(v.emi));
+  return { rent, emiPaid, running, down, cashOut, net: rent - cashOut, carTotal, interest, emisLeft, loanLeft, toBreakEven: Math.max(0, carTotal + running - rent) };
+}
+const FROM_RENT = 'rent';
+const pname = id => id === FROM_RENT ? 'From rent' : id === 'account' || !id ? 'Business account' : ((S.partners || []).find(p => p.id === id) || {}).name || '—';
+function partnerSettlement() {
+  const T = S.transfers || [];
+  const rows = (S.partners || []).map(p => {
+    const paidOut = sum((S.vehicles || []).filter(v => v.downPaidBy === p.id), v => num(v.downPayment)) + sum((S.expenses || []).filter(e => e.paidBy === p.id), e => num(e.amount));
+    const rentKept = sum((S.payments || []).filter(x => x.receivedBy === p.id), x => num(x.amount));
+    const profitTaken = sum(T.filter(t => t.type === 'withdraw' && t.to === p.id), t => num(t.amount));
+    const settleOut = sum(T.filter(t => t.type === 'settle' && t.from === p.id), t => num(t.amount));
+    const settleIn = sum(T.filter(t => t.type === 'settle' && t.to === p.id), t => num(t.amount));
+    return { id: p.id, name: p.name, share: num(p.share), paidOut, rentKept, profitTaken, settleOut, settleIn, net: paidOut + settleOut - rentKept - profitTaken - settleIn };
+  });
+  const tn = sum(rows, r => r.net), ts = sum(rows, r => r.share) || 100;
+  rows.forEach(r => { r.fair = tn * r.share / ts; r.balance = r.net - r.fair; });
+  return rows;
+}
+function accountBalance() {   // money that should be in the business account
+  const rentIn = sum((S.payments || []).filter(p => !p.receivedBy || p.receivedBy === 'account'), p => num(p.amount)) + uberPayoutsToOwner();
+  const fromRent = sum((S.expenses || []).filter(e => e.paidBy === FROM_RENT), e => num(e.amount));
+  const taken = sum((S.transfers || []).filter(t => t.type === 'withdraw'), t => num(t.amount));
+  return { rentIn, fromRent, taken, bal: rentIn - fromRent - taken };
+}
+
+/* ═══════════════ UI shell ═══════════════ */
+function go(p) { PAGE = p; window.scrollTo(0, 0); render(); }
+function sheet(html) { $('sheet').innerHTML = html; $('ov').classList.add('open'); }
+function closeSheet() { $('ov').classList.remove('open'); }
+$('ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === PAGE));
+  const a = auth();
+  $('app').innerHTML = `<header class="top"><img src="logo-192.png" alt=""><div><div class="t">MNS Tours</div><div class="s">${esc(a.name || 'Owner')}${canEdit() ? '' : ' · view only'}</div></div>
+    <div class="sp"></div><span class="dot" id="dot" data-s="ok" title="Saved"></span></header><div id="pg">${PAGES[PAGE]()}</div>`;
+}
+const li = (t, s, r, on, cls) => `<div class="li${on ? ' tap' : ''}" ${on ? `onclick="${on}"` : ''}><div class="l"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ''}</div><div class="r ${cls || ''}">${r}</div></div>`;
+const kpi = (l, v, c) => `<div class="kpi"><small>${l}</small><b class="${c || ''}">${v}</b></div>`;
+
+/* ═══════════════ Pages ═══════════════ */
+const PAGES = {};
+
+/* ── HOME: collection on top, then the month ── */
+PAGES.home = () => {
+  const t = today(), y = addD(t, -1), ac = {}; S.drivers.forEach(d => ac[d.id] = account(d.id));
+  const card = s => {
+    if (s.date < SET().rulesFrom) return '';
+    const head = `<div class="hd"><span class="tag ${s.sh}">${s.sh === 'day' ? '☀ Day' : '☾ Night'} · ${s.sh === 'day' ? fd(s.date) : fd(s.date).split(' ')[0] + '–' + fd(addD(s.date, 1))}</span>`;
+    if (s.off) return `<div class="slot">${head}<span class="tag">Car off</span></div><div class="ln"><span>No rent</span></div></div>`;
+    if (!s.driver) return `<div class="slot">${head}<span class="tag">No driver</span></div></div>`;
+    const l = ac[s.driver].lines.find(x => x.type === 'shift' && x.s.key === s.key);
+    const notYet = !l;
+    const st = notYet ? '<span class="tag">Starts ' + (s.sh === 'day' ? '8 AM' : '8 PM') + '</span>'
+      : l.status === 'wait' ? '<span class="tag">Waiting Uber report</span>'
+      : l.status === 'paid' || l.status === 'zero' ? '<span class="tag ok">✓ Paid</span>'
+      : l.status === 'extra' ? `<span class="tag ok">Uber more than rent</span>` : `<span class="tag due">Due ${inr(l.left || l.net)}</span>`;
+    const ub = l && l.uberHere ? (l.covered ? `<div class="ln"><span>− Uber sent to you</span><b>${inr(l.credit)}</b></div>` : `<div class="ln"><span>− Uber money</span><span class="muted">after report</span></div>`) : '';
+    const canGet = canEdit() && l && (l.status === 'due' || l.status === 'part');
+    const amt = l ? l.left || l.net : s.rent;
+    return `<div class="slot">${head}${st}</div>
+      <div class="row" style="margin-top:8px"><span class="who">${esc(first(s.driver))}${s.ov ? ' <span class="tag">changed</span>' : ''}</span><span class="amt">${inr(s.rent)}</span></div>
+      ${ub}${l && l.covered ? `<div class="ln"><b>= ${l.net >= 0 ? 'to collect' : 'you give back'}</b><b class="${l.net >= 0 ? '' : 'pos'}">${inr(Math.abs(l.net))}</b></div>` : ''}
+      ${canGet ? `<button class="btn pri sm" style="margin-top:10px" onclick="quickPay('${s.driver}',${r2(amt)},'${s.key}')">✓ Got ${inr(amt)} from ${esc(first(s.driver))}</button>` : ''}</div>`;
+  };
+  const m = t.slice(0, 7), mFrom = m + '-01', ex = (S.expenses || []).filter(e => e.date.startsWith(m));
+  const rentDue = sum(slotsBetween(mFrom > SET().rulesFrom ? mFrom : SET().rulesFrom, t).filter(started), s => s.rent);
+  const got = moneyIn(mFrom, t), spent = sum(ex.filter(e => !isEmi(e)), e => num(e.amount)), emi = sum(ex.filter(isEmi), e => num(e.amount));
+  const profit = got - spent - emi;
+  const next = (S.vehicles || []).map(v => emiSchedule(v).find(r => !r.exp)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const ab = accountBalance();
+  return `<h2 class="pg">Today</h2>
+    <div class="card"><h3>Collection <span class="muted small">${fdl(t)}</span></h3>
+      ${SHIFTS.map(sh => card(slot(t, sh))).join('')}
+      <div class="mhead">Yesterday</div>${SHIFTS.map(sh => card(slot(y, sh))).join('')}
+    </div>
+    <div class="card"><h3>Drivers</h3><div class="list">
+      ${S.drivers.filter(d => d.active !== false).map(d => { const b = ac[d.id].bal; return li(esc(d.name), balWords(d.id, b), inr2(Math.abs(b)), `go('drivers');selDrv('${d.id}')`, b > 0.5 ? 'neg' : b < -0.5 ? 'pos' : ''); }).join('')}
+    </div></div>
+    <div class="card"><h3>${mlabel(m)}</h3>
+      <div class="kpis">${kpi('Rent for shifts', inr(rentDue))}${kpi('Money received', inr(got), 'pos')}${kpi('Expenses', inr(spent), 'neg')}${kpi('EMI paid', inr(emi), 'neg')}</div>
+      <div class="row" style="margin-top:12px"><b>Profit this month</b><b class="${profit >= 0 ? 'pos' : 'neg'}" style="font-size:20px">${inr(profit)}</b></div>
+      ${(S.partners || []).length ? `<div class="muted small" style="margin-top:4px">${S.partners.map(p => esc(p.name) + ' ' + num(p.share) + '% = ' + inr(profit * num(p.share) / 100)).join(' · ')}</div>` : ''}
+    </div>
+    <div class="card"><h3>Business account</h3>
+      <div class="row"><span class="muted">Should be in the account</span><b class="${ab.bal >= 0 ? '' : 'neg'}" style="font-size:20px">${inr(ab.bal)}</b></div>
+      ${next ? `<div class="row small" style="margin-top:8px"><span>Next EMI ${inr(next.amount)} on ${fd(next.date)}</span>${ab.bal >= next.amount ? '<span class="pos">covered ✓</span>' : `<span class="neg">short ${inr(next.amount - ab.bal)}</span>`}</div>` : ''}
+    </div>`;
+};
+function quickPay(id, amt, key) {
+  if (!canEdit()) return;
+  S.payments.push({ id: uid(), driverId: id, date: today(), amount: amt, mode: 'Online', receivedBy: 'account', note: key ? 'For ' + shLabel(slot(...key.split('|'))) : '' });
+  save(); render(); toast('Saved ' + inr(amt) + ' from ' + first(id));
+}
+
+/* ── SHIFTS: who drove each shift; tap to change ── */
+let shiftsUpTo = 0;
+PAGES.shifts = () => {
+  const t = today(), from = SET().rulesFrom, to = addD(t, 3);
+  const days = []; for (let d = to; d >= from && days.length < 45 + shiftsUpTo; d = addD(d, -1)) days.push(d);
+  let lastM = '';
+  const rows = days.map(d => {
+    const m = d.slice(0, 7), mh = m !== lastM ? `<div class="mhead">${mlabel(m)}</div>` : ''; lastM = m;
+    const chip = sh => { const s = slot(d, sh);
+      const cls = s.off ? 'off' : !s.driver ? 'empty' : sh;
+      return `<button class="chip ${cls} ${s.ov ? 'chg' : ''}" onclick="openSlot('${d}','${sh}')">${sh === 'day' ? '☀' : '☾'} ${s.off ? 'Car off' : s.driver ? esc(first(s.driver)) : '—'}
+        <small>${s.off ? 'no rent' : s.driver ? inr(s.rent) + (s.ov && s.driver !== s.base ? ' · extended' : '') : 'not set'}</small></button>`; };
+    return mh + `<div class="day-row ${d === t ? 'today' : ''}"><div class="d"><b>${pd(d).getDate()}</b>${pd(d).toLocaleDateString('en-IN', { weekday: 'short' })}</div>${chip('day')}${chip('night')}</div>`;
+  }).join('');
+  const R = (S.roster || []).slice().sort((a, b) => a.from.localeCompare(b.from));
+  return `<h2 class="pg">Shifts</h2>
+    ${canEdit() ? `<div class="btns" style="margin-bottom:12px"><button class="btn dark" onclick="openSwap()">⇄ They swapped</button></div>` : ''}
+    <div class="card"><div class="muted small">Tap a shift if someone extended (covered the other's shift) or the car was off. Day = ☀, Night = ☾ · ${inr(SET().shiftRent)} per shift.</div>${rows}
+      ${days[days.length - 1] > from ? `<button class="btn sm block" style="margin-top:8px" onclick="shiftsUpTo+=45;render()">Show older</button>` : ''}</div>
+    <div class="card"><h3>Normal pattern</h3><div class="list">${R.map((r, i) => li(`From ${fdl(r.from)}`, `☀ Day ${esc(first(r.day))} · ☾ Night ${esc(first(r.night))}${r.dbl ? ' · double by ' + esc(first(r.dbl)) : ''}`,
+      canEdit() && i === R.length - 1 && i > 0 ? `<button class="btn sm danger" onclick="undoSwap()">Undo</button>` : '')).join('')}</div></div>`;
+};
+function openSlot(date, sh) {
+  if (!canEdit()) return;
+  const s = slot(date, sh), cur = s.off ? 'off' : s.driver;
+  const opts = [...S.drivers.filter(d => d.active !== false).map(d => [d.id, first(d.id)]), ['off', 'Car off']];
+  sheet(`<h3>${sh === 'day' ? '☀ Day' : '☾ Night'} · ${fdl(date)}</h3>
+    <div class="sub">Normally ${s.base ? esc(first(s.base)) : 'nobody'}. Pick who actually drove this shift.</div>
+    <div class="pick">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" onclick="setSlot('${date}','${sh}','${v}')">${esc(l)}</button>`).join('')}</div>
+    ${s.ov ? `<button class="btn block" style="margin-top:12px" onclick="setSlot('${date}','${sh}','')">↺ Back to normal (${esc(first(s.base))})</button>` : ''}
+    <button class="btn block" style="margin-top:8px" onclick="closeSheet()">Close</button>`);
+}
+function setSlot(date, sh, v) {
+  const key = slotKey(date, sh), base = slot(date, sh).base;
+  S.slots = S.slots || {};
+  if (!v || v === base) delete S.slots[key]; else S.slots[key] = v === 'off' ? { off: true } : { driver: v };
+  save(); closeSheet(); render(); toast('Saved');
+}
+/* Swap on date D, doubled by X:
+   from D the pattern flips (day ↔ night). If X is the one who moves to NIGHT, he also drives Day D (his double);
+   if X moves to DAY, his double (previous night + Day D) is already what the flipped pattern says. */
+function swapPlan(D, X) {
+  const cur = rosterOn(addD(D, -1)) || rosterOn(D); if (!cur) return null;
+  const line = { from: D, day: cur.night, night: cur.day, dbl: X };
+  const ov = X === line.night ? { [slotKey(D, 'day')]: { driver: X } } : {};
+  return { line, ov };
+}
+function openSwap(D, X) {
+  D = D || today(); const cur = rosterOn(addD(D, -1));
+  const plan = X ? swapPlan(D, X) : null;
+  let prev = '';
+  if (plan) {   // preview with the change applied
+    const keep = [S.roster, S.slots];
+    S.roster = [...S.roster.filter(r => r.from !== D), plan.line]; S.slots = { ...S.slots, ...plan.ov };
+    prev = [-1, 0, 1].map(k => { const d = addD(D, k); return `<div class="row small" style="padding:4px 0"><span>${fdl(d)}</span><span>☀ ${esc(first(slot(d, 'day').driver))} · ☾ ${esc(first(slot(d, 'night').driver))}</span></div>`; }).join('');
+    [S.roster, S.slots] = keep;
+    prev = `<div class="muted small" style="margin:12px 0 4px">After saving:</div><div class="card" style="background:var(--soft);margin:0">${prev}</div>`;
+  }
+  sheet(`<h3>⇄ They swapped</h3><div class="sub">${cur ? `Now: ☀ Day ${esc(first(cur.day))} · ☾ Night ${esc(first(cur.night))}. After the swap it flips.` : ''}</div>
+    <div class="fld"><label>Swap date (the day of the double shift)</label><input type="date" id="swD" value="${D}" onchange="openSwap(this.value${X ? `,'${X}'` : ''})"></div>
+    <div class="fld"><label>Who worked the double shift?</label><div class="pick">${S.drivers.filter(d => d.active !== false).map(d => `<button class="${X === d.id ? 'on' : ''}" onclick="openSwap($('swD').value,'${d.id}')">${esc(first(d.id))}</button>`).join('')}</div></div>
+    ${prev}
+    <div class="btns" style="margin-top:14px"><button class="btn pri" ${plan ? '' : 'disabled'} onclick="saveSwap('${D}','${X || ''}')">Save swap</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveSwap(D, X) {
+  const plan = swapPlan(D, X); if (!plan) return;
+  if ((S.roster || []).some(r => r.from > D)) { alert('There is already a later swap. Undo that one first.'); return; }
+  S.roster = [...S.roster.filter(r => r.from !== D), plan.line]; S.slots = { ...(S.slots || {}), ...plan.ov };
+  save(); closeSheet(); render(); toast('Swap saved');
+}
+function undoSwap() {
+  const R = S.roster.slice().sort((a, b) => a.from.localeCompare(b.from)), last = R[R.length - 1];
+  if (!confirm('Undo the swap of ' + fdl(last.from) + '?')) return;
+  S.roster = S.roster.filter(r => r !== last);
+  if (last.dbl) delete S.slots[slotKey(last.from, 'day')];
+  save(); render();
+}
+
+/* ── DRIVERS: balance + every line ── */
+let DSEL = '', DMON = '';
+function selDrv(id) { DSEL = id; render(); }
+PAGES.drivers = () => {
+  const ds = S.drivers.filter(d => d.active !== false); if (!DSEL || !drv(DSEL)) DSEL = ds[0].id;
+  const A = account(DSEL), d = A.d, b = A.bal;
+  const months = [...new Set(A.lines.map(l => l.date.slice(0, 7)))].sort();
+  if (!DMON || !months.includes(DMON)) DMON = months[months.length - 1] || today().slice(0, 7);
+  const mi = months.indexOf(DMON), ls = A.lines.filter(l => l.date.startsWith(DMON)).reverse();
+  const row = l => {
+    if (l.type === 'pay') return li('✓ Paid ' + (l.p.mode ? '<span class="muted small">' + esc(l.p.mode) + '</span>' : ''), fd(l.date) + (l.p.note ? ' · ' + esc(l.p.note) : ''), '−' + inr2(l.credit), canEdit() ? `openPay('${l.p.id}')` : '', 'pos');
+    if (l.type === 'old') return li(`<span class="tag old">old</span> ${esc(l.label)}`, fd(l.date) + (l.h.note ? ' · ' + esc(l.h.note) : ''), (l.debit ? '+' + inr2(l.debit) : '−' + inr2(l.credit)), canEdit() ? `openHist('${l.h.id}')` : '', l.debit ? '' : 'pos');
+    const st = { paid: '<span class="tag ok">Paid</span>', zero: '', due: '<span class="tag due">Due</span>', part: '<span class="tag due">Part</span>', extra: '<span class="tag ok">Uber &gt; rent</span>', wait: '<span class="tag">Waiting report</span>' }[l.status] || '';
+    const sub = l.uberHere ? (l.covered ? `Rent ${inr(l.debit)} − Uber ${inr2(l.credit)}${l.u ? ' · ' + l.u.trips.length + ' trips' : ''}` : 'Rent ' + inr(l.debit) + ' · Uber after report') : (l.s.ov ? 'Changed shift' : 'Rent');
+    return li(`<span class="tag ${l.s.sh}">${l.s.sh === 'day' ? '☀' : '☾'}</span> ${esc(l.label.slice(2))} ${st}`, sub, (l.net < 0 ? '−' : '+') + inr2(Math.abs(l.net)), l.uberHere ? `openShift('${d.id}','${l.s.key}')` : '', l.net < 0 ? 'pos' : '');
+  };
+  return `<h2 class="pg">Drivers</h2>
+    <div class="seg">${ds.map(x => `<button class="${x.id === DSEL ? 'on' : ''}" onclick="selDrv('${x.id}')">${esc(x.name)}</button>`).join('')}</div>
+    <div class="card"><div class="muted small">${balWords(d.id, b)}</div><div class="big ${b > 0.5 ? 'neg' : b < -0.5 ? 'pos' : ''}">${inr2(Math.abs(b))}</div>
+      <div class="muted small" style="margin-top:2px">${inr(SET().shiftRent)} per shift${d.uberId ? ' · Uber money to you from ' + fd(SET().uberToOwnerFrom) : ''}${d.phone ? ' · ' + esc(d.phone) : ''}</div>
+      ${canEdit() ? `<div class="btns" style="margin-top:12px"><button class="btn pri" onclick="openPay('','${d.id}')">+ Payment</button>
+        ${d.uberId ? `<button class="btn" onclick="uberImport('${d.id}')">⬆ Uber report</button>` : ''}
+        <button class="btn" onclick="shareWa('${d.id}')">WhatsApp</button><button class="btn" onclick="openHist('','${d.id}')">+ Adjustment</button></div>` : ''}
+      ${A.U.loose.length ? `<div class="small neg" style="margin-top:10px">${A.U.loose.length} Uber trip(s) fall outside ${esc(first(d.id))}'s shifts — check the Shifts page.</div>` : ''}
+    </div>
+    <div class="card"><div class="row" style="margin-bottom:6px"><button class="btn sm" ${mi > 0 ? '' : 'disabled'} onclick="DMON='${months[mi - 1] || ''}';render()">‹</button><b>${mlabel(DMON)}</b>
+      <button class="btn sm" ${mi < months.length - 1 ? '' : 'disabled'} onclick="DMON='${months[mi + 1] || ''}';render()">›</button></div>
+      <div class="list">${ls.map(row).join('') || '<div class="empty">Nothing this month</div>'}</div>
+      <div class="muted small" style="margin-top:8px">+ = he owes more · − = paid / Uber money that reached you${DMON < SET().rulesFrom.slice(0, 7) || ls.some(l => l.type === 'old') ? ' · "old" = imported from the old app, tap to correct' : ''}</div></div>`;
+};
+function openShift(id, key) {
+  const A = account(id), l = A.lines.find(x => x.type === 'shift' && x.s.key === key); if (!l) return;
+  const u = l.u || { trips: [], pass: 0, online: 0, cash: 0, toll: 0, earned: 0, toBank: 0 };
+  sheet(`<h3>${esc(l.label)}</h3><div class="sub">${esc(first(id))} · Uber window ${l.s.sh === 'day' ? '12 AM → 12 AM' : '12 PM → next day 12 PM'}${l.waiting ? ' · waiting for the report up to ' + fd(l.s.end.slice(0, 10)) + ' ' + (l.s.end.slice(11) === '12:00' ? '12 PM' : '12 AM') : ''}</div>
+    ${u.trips.map((t, i) => `<div class="trip"><span>Trip ${i + 1} · ${fd(t.date)} ${esc(t.time)} · ${num(t.cash) ? 'cash ' + inr(num(t.cash)) : 'online'}${num(t.toll) ? ' · toll ' + inr(num(t.toll)) : ''}</span><b>${inr2(num(t.paid) + num(t.cash) - num(t.toll))}</b></div>`).join('') || '<div class="empty">No trips in this shift</div>'}
+    <div class="card" style="background:var(--soft);margin-top:12px">
+      <div class="row small"><span>He earned</span><b>${inr2(u.earned)}</b></div>
+      <div class="row small"><span>Cash he kept</span><b>${inr2(u.cash)}</b></div>
+      <div class="row small"><span>Online (with Uber)</span><b>${inr2(u.online)}</b></div>
+      <div class="row small"><span>− Drive Pass</span><b>${inr2(u.pass)}</b></div>
+      <div class="row" style="margin-top:6px"><b>Uber sends you</b><b>${inr2(u.toBank)}</b></div>
+      <div class="row"><b>Rent</b><b>${inr2(l.debit)}</b></div>
+      <div class="row" style="margin-top:6px;font-size:17px"><b>${l.net >= 0 ? first(id) + ' gives you' : 'You give ' + first(id)}</b><b class="${l.net >= 0 ? 'neg' : 'pos'}">${inr2(Math.abs(l.net))}</b></div>
+    </div><button class="btn block" onclick="closeSheet()">Close</button>`);
+}
+function openPay(pid, did) {
+  const p = pid ? S.payments.find(x => x.id === pid) : { driverId: did, date: today(), amount: '', mode: 'Online', receivedBy: 'account', note: '' };
+  const A = account(p.driverId), sug = pid ? '' : A.bal > 0 ? r2(A.bal) : '';
+  sheet(`<h3>${pid ? 'Edit payment' : 'Payment from ' + esc(first(p.driverId))}</h3><div class="sub">${esc(balWords(p.driverId, A.bal))} ${inr2(Math.abs(A.bal))}</div>
+    <div class="fld"><label>Amount (₹)</label><input id="pA" type="number" inputmode="decimal" value="${p.amount || sug}"></div>
+    <div class="fld"><label>Date</label><input id="pD" type="date" value="${p.date}"></div>
+    <div class="fld"><label>How</label><select id="pM">${['Online', 'Cash', 'Bank transfer'].map(m => `<option ${m === p.mode ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+    <div class="fld"><label>Received by</label><select id="pR"><option value="account">Business account</option>${(S.partners || []).map(x => `<option value="${x.id}" ${p.receivedBy === x.id ? 'selected' : ''}>${esc(x.name)} (kept personally)</option>`).join('')}</select></div>
+    <div class="fld"><label>Note</label><input id="pN" value="${esc(p.note || '')}"></div>
+    <div class="btns"><button class="btn pri" onclick="savePay('${pid}','${p.driverId}')">Save</button>${pid ? `<button class="btn danger" onclick="delPay('${pid}')">Delete</button>` : ''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function savePay(pid, did) {
+  const a = num($('pA').value); if (!(a > 0)) { toast('Enter the amount'); return; }
+  const v = { driverId: did, amount: r2(a), date: $('pD').value || today(), mode: $('pM').value, receivedBy: $('pR').value, note: $('pN').value.trim() };
+  if (pid) Object.assign(S.payments.find(x => x.id === pid), v); else S.payments.push({ id: uid(), ...v });
+  save(); closeSheet(); render(); toast('Saved');
+}
+function delPay(pid) { if (!confirm('Delete this payment?')) return; S.payments = S.payments.filter(x => x.id !== pid); save(); closeSheet(); render(); }
+/* Old-system lines & adjustments: charge (+ he owes) / credit (Uber or other money) / paid (paid to someone else, e.g. Naushad) */
+function openHist(hid, did) {
+  const h = hid ? S.history.find(x => x.id === hid) : { driverId: did, date: today(), kind: 'charge', amount: '', label: 'Adjustment', note: '' };
+  sheet(`<h3>${hid ? 'Edit line' : 'Adjustment for ' + esc(first(h.driverId))}</h3><div class="sub">${hid && h.old ? 'Imported from the old app — change it if the old figure was wrong.' : 'Adds to or takes from what he owes, without being a payment.'}</div>
+    <div class="fld"><label>Type</label><div class="pick" id="hK">${[['charge', '+ He owes more'], ['credit', '− He owes less']].map(([k, l]) => `<button class="${(h.kind === 'charge' ? 'charge' : 'credit') === k ? 'on' : ''}" data-k="${k}" onclick="document.querySelectorAll('#hK button').forEach(b=>b.classList.toggle('on',b===this))">${l}</button>`).join('')}</div></div>
+    <div class="fld"><label>Amount (₹)</label><input id="hA" type="number" inputmode="decimal" value="${h.amount}"></div>
+    <div class="fld"><label>Date</label><input id="hD" type="date" value="${h.date}"></div>
+    <div class="fld"><label>What</label><input id="hL" value="${esc(h.label || '')}"></div>
+    <div class="fld"><label>Note</label><input id="hN" value="${esc(h.note || '')}"></div>
+    <div class="btns"><button class="btn pri" onclick="saveHist('${hid}','${h.driverId}')">Save</button>${hid ? `<button class="btn danger" onclick="delHist('${hid}')">Delete</button>` : ''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveHist(hid, did) {
+  const a = num($('hA').value), k = (document.querySelector('#hK button.on') || {}).dataset.k || 'charge';
+  if (!a) { toast('Enter the amount'); return; }
+  const h = hid ? S.history.find(x => x.id === hid) : null;
+  const v = { driverId: did, amount: r2(a), date: $('hD').value || today(), label: $('hL').value.trim() || 'Adjustment', note: $('hN').value.trim(),
+    kind: k === 'charge' ? 'charge' : (h && h.kind !== 'charge' ? h.kind : 'credit') };
+  if (h) Object.assign(h, v); else S.history.push({ id: uid(), ...v });
+  save(); closeSheet(); render(); toast('Saved');
+}
+function delHist(hid) { if (!confirm('Delete this line?')) return; S.history = S.history.filter(x => x.id !== hid); save(); closeSheet(); render(); }
+function shareWa(id) {
+  const A = account(id), d = A.d, last = A.lines.filter(l => l.type === 'shift').slice(-7).reverse();
+  const text = `*MNS Tours — ${d.name}*\n${last.map(l => `${l.label}: ${l.uberHere && l.covered ? 'rent ' + inr(l.debit) + ' − Uber ' + inr2(l.credit) + ' = ' : ''}${inr2(l.net)}`).join('\n')}\n\n*${A.bal > 0.5 ? 'To pay: ' + inr2(A.bal) : A.bal < -0.5 ? 'To get back: ' + inr2(-A.bal) : 'All clear ✅'}*`;
+  const ph = String(d.phone || '').replace(/\D/g, '').slice(-10);
+  window.open('https://wa.me/' + (ph.length === 10 ? '91' + ph : '') + '?text=' + encodeURIComponent(text), '_blank');
+}
+/* Uber report upload (Fleet Hub → Reports → Payments Transaction CSV) */
+async function uberImport(id, shared) {
+  const d = drv(id), f = shared || await UberReport.pickFile(); if (!f) return;
+  let rep; try { rep = UberReport.parse(f.text); } catch (e) { alert(e.message); return; }
+  sheet(`<h3>Uber report</h3><div class="sub">${esc(f.name)} · ${rep.from ? fd(rep.from) + ' → ' + fd(rep.to) : 'no trips'}</div>
+    <div class="kpis">${kpi('Trips', rep.totals.trips)}${kpi('Cash kept', inr(rep.totals.cash))}${kpi('Drive Pass', inr(rep.totals.pass))}${kpi('Payouts', inr(rep.totals.payout))}</div>
+    <div class="muted small" style="margin:10px 0">For ${esc(d.name)} · rows already saved are skipped, so overlapping reports are fine.</div>
+    <div class="btns"><button class="btn pri" id="uSave">Save ${rep.txns.length} rows</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+  $('uSave').onclick = async () => {
+    $('uSave').disabled = true;
+    let added = 0;
+    for (let i = 0; i < rep.txns.length; i += 400) { const r = await api('/uber', { method: 'POST', body: JSON.stringify({ driverId: d.uberId, rows: rep.txns.slice(i, i + 400) }) }); if (r.status >= 400) { alert(r.body.error || 'Not saved'); return; } added += r.body.added || 0; }
+    await loadUber(); closeSheet(); render(); toast(added + ' new rows saved');
+  };
+}
+
+/* ── MONEY ── */
+let MTAB = 'summary', EXMON = '';
+const EXP_CATS = ['EMI', 'Insurance', 'Permit & Road Tax', 'Fitness / PUC', 'Service', 'Repair', 'Tyres & Battery', 'Fuel / CNG', 'Accessories', 'Cleaning', 'Fastag / Toll', 'Challan', 'Other'];
+PAGES.money = () => {
+  const tabs = [['summary', 'Summary'], ['expenses', 'Expenses'], ['loan', 'Loan'], ['partners', 'Partners']];
+  return `<h2 class="pg">Money</h2><div class="seg">${tabs.map(([k, l]) => `<button class="${MTAB === k ? 'on' : ''}" onclick="MTAB='${k}';render()">${l}</button>`).join('')}</div>${MONEY[MTAB]()}`;
+};
+const MONEY = {};
+MONEY.summary = () => {
+  const t = totals(), pct = t.cashOut > 0 ? Math.min(100, t.rent / t.cashOut * 100) : 0, ab = accountBalance();
+  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); months.push(ymd(d).slice(0, 7)); }
+  const mrow = m => { const ex = (S.expenses || []).filter(e => e.date.startsWith(m)); const inn = moneyIn(m + '-01', m + '-31'), out = sum(ex, e => num(e.amount)); return li(mlabel(m), 'In ' + inr(inn) + ' · Out ' + inr(out), inr(inn - out), '', inn - out >= 0 ? 'pos' : 'neg'); };
+  return `<div class="card"><h3>All time</h3><div class="kpis">${kpi('Money received', inr(t.rent), 'pos')}${kpi('Spent so far', inr(t.cashOut), 'neg')}${kpi('Net', inr(t.net), t.net >= 0 ? 'pos' : 'neg')}${kpi('Loan left', inr(t.loanLeft) + ' · ' + t.emisLeft + ' EMIs')}</div></div>
+    <div class="card"><h3>Money back</h3><div class="muted small">Received ${inr(t.rent)} of ${inr(t.cashOut)} spent</div><div class="bar" style="margin:8px 0"><span style="width:${pct.toFixed(1)}%"></span></div>
+      <div class="small">Full cost (car ${inr(t.carTotal)} incl. interest ${inr(t.interest)} + other ${inr(t.running)}). ${t.toBreakEven > 0 ? 'Still needed to break even: <b class="neg">' + inr(t.toBreakEven) + '</b>' : '<b class="pos">Broken even 🎉</b>'}</div></div>
+    <div class="card"><h3>Business account</h3><div class="list">${li('Received into account', 'Driver payments + Uber payouts', inr(ab.rentIn))}${li('Paid from rent', 'EMIs & costs marked "From rent"', '−' + inr(ab.fromRent))}${ab.taken ? li('Profit taken', '', '−' + inr(ab.taken)) : ''}${li('<b>Should be in account</b>', '', inr(ab.bal), '', ab.bal >= 0 ? '' : 'neg')}</div></div>
+    <div class="card"><h3>Last 6 months</h3><div class="list">${months.reverse().map(mrow).join('')}</div></div>`;
+};
+MONEY.expenses = () => {
+  const ex = (S.expenses || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const months = [...new Set(ex.map(e => e.date.slice(0, 7)))]; if (!EXMON || (EXMON !== 'all' && !months.includes(EXMON))) EXMON = months[0] || 'all';
+  const list = ex.filter(e => EXMON === 'all' || e.date.startsWith(EXMON));
+  return `${canEdit() ? `<div class="btns" style="margin-bottom:12px"><button class="btn pri" onclick="openExp()">+ Expense</button></div>` : ''}
+    <div class="seg">${[...months.slice(0, 4), 'all'].map(m => `<button class="${EXMON === m ? 'on' : ''}" onclick="EXMON='${m}';render()">${m === 'all' ? 'All' : pd(m + '-01').toLocaleDateString('en-IN', { month: 'short' })}</button>`).join('')}</div>
+    <div class="card"><h3>${EXMON === 'all' ? 'All expenses' : mlabel(EXMON)} <span>${inr(sum(list, e => num(e.amount)))}</span></h3><div class="list">
+      ${list.map(e => li(esc(e.category) + (isEmi(e) && e.emiNo ? ' #' + e.emiNo : ''), fd(e.date) + ' · ' + esc(pname(e.paidBy)) + (e.note ? ' · ' + esc(e.note) : ''), inr(e.amount), canEdit() ? `openExp('${e.id}')` : '')).join('') || '<div class="empty">No expenses</div>'}</div></div>`;
+};
+const payerOpts = sel => [[FROM_RENT, 'From rent (business account)'], ...(S.partners || []).map(p => [p.id, p.name + ' (own money)'])].map(([v, l]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
+function openExp(eid, preset) {
+  const e = eid ? S.expenses.find(x => x.id === eid) : Object.assign({ date: today(), category: 'Fuel / CNG', amount: '', paidBy: FROM_RENT, note: '', emiNo: '' }, preset || {});
+  sheet(`<h3>${eid ? 'Edit expense' : 'New expense'}</h3><div class="sub">Every rupee spent on the car</div>
+    <div class="fld"><label>Category</label><select id="eC">${EXP_CATS.map(c => `<option ${c === e.category ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+    <div class="fld"><label>Amount (₹)</label><input id="eA" type="number" inputmode="decimal" value="${e.amount}"></div>
+    <div class="fld"><label>Date</label><input id="eD" type="date" value="${e.date}"></div>
+    <div class="fld"><label>Paid by</label><select id="eP">${payerOpts(e.paidBy)}</select></div>
+    <div class="fld"><label>EMI no. (only for EMI)</label><input id="eN" type="number" value="${e.emiNo || ''}"></div>
+    <div class="fld"><label>Note</label><input id="eT" value="${esc(e.note || '')}"></div>
+    <div class="btns"><button class="btn pri" onclick="saveExp('${eid || ''}')">Save</button>${eid ? `<button class="btn danger" onclick="delExp('${eid}')">Delete</button>` : ''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveExp(eid) {
+  const a = num($('eA').value); if (!(a > 0)) { toast('Enter the amount'); return; }
+  const v = { category: $('eC').value, amount: r2(a), date: $('eD').value || today(), paidBy: $('eP').value, emiNo: $('eN').value ? num($('eN').value) : '', note: $('eT').value.trim(), vehicleId: (S.vehicles[0] || {}).id };
+  if (eid) Object.assign(S.expenses.find(x => x.id === eid), v); else S.expenses.push({ id: uid(), ...v });
+  save(); closeSheet(); render(); toast('Saved');
+}
+function delExp(eid) { if (!confirm('Delete this expense?')) return; S.expenses = S.expenses.filter(x => x.id !== eid); save(); closeSheet(); render(); }
+MONEY.loan = () => (S.vehicles || []).map(v => {
+  const s = emiSchedule(v), paid = s.filter(r => r.exp).length, t = today();
+  const rows = s.filter(r => r.exp ? false : true).slice(0, 4);
+  return `<div class="card"><h3>${esc(v.regNo || v.name)} <span class="muted small">${esc(v.name || '')}</span></h3>
+    <div class="muted small">Loan ${inr(v.loanAmount)} @ ${num(v.irr)}% · ${inr(v.emi)} × ${v.tenure} · interest ${inr(Math.max(0, num(v.emi) * num(v.tenure) - num(v.loanAmount)))}</div>
+    <div class="row small" style="margin-top:10px"><span><b>${paid}</b> paid</span><span class="muted">${s.length - paid} left</span></div><div class="bar" style="margin:6px 0 10px"><span style="width:${s.length ? paid / s.length * 100 : 0}%"></span></div>
+    <div class="list">${rows.map(r => li('EMI #' + r.no + (r.date < t ? ' <span class="tag due">Overdue</span>' : ''), fd(r.date), inr(r.amount) + (canEdit() ? ` <button class="btn sm ${r.date <= t ? 'pri' : ''}" onclick="openExp('',{category:'EMI',amount:${r.amount},emiNo:${r.no},date:'${r.date < t ? r.date : t}',paidBy:'${v.emiPaidBy || FROM_RENT}'})">Mark paid</button>` : ''))).join('') || '<div class="empty">All EMIs paid 🎉</div>'}</div>
+    <div class="muted small" style="margin-top:8px">Paid EMIs: ${s.filter(r => r.exp).map(r => '#' + r.no + ' ' + fd(r.exp.date)).join(', ') || 'none yet'}</div></div>`;
+}).join('');
+MONEY.partners = () => {
+  const rows = partnerSettlement(), tr = (S.transfers || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  return rows.map(r => `<div class="card"><h3>${esc(r.name)} · ${r.share}% <span class="tag ${Math.abs(r.balance) < 1 ? '' : r.balance > 0 ? 'ok' : 'due'}">${Math.abs(r.balance) < 1 ? 'Even' : r.balance > 0 ? 'Gets ' + inr(r.balance) : 'Owes ' + inr(-r.balance)}</span></h3><div class="list">
+      ${li('Put into the car', 'Own money', inr(r.paidOut))}${r.rentKept ? li('Rent kept personally', '', inr(r.rentKept)) : ''}${r.profitTaken ? li('Profit taken', '', inr(r.profitTaken)) : ''}
+      ${r.settleOut ? li('Paid to partner', '', inr(r.settleOut)) : ''}${r.settleIn ? li('Received from partner', '', inr(r.settleIn)) : ''}${li('Fair share', r.share + '% of what partners put in', inr(r.fair))}</div></div>`).join('')
+    + `<div class="card"><h3>Money between partners</h3>${canEdit() ? `<div class="btns" style="margin-bottom:8px"><button class="btn pri sm" onclick="openTr('','settle')">+ Paid to partner</button><button class="btn sm" onclick="openTr('','withdraw')">+ Took profit</button></div>` : ''}
+      <div class="list">${tr.map(t => li(t.type === 'settle' ? esc(pname(t.from)) + ' → ' + esc(pname(t.to)) : esc(pname(t.to)) + ' took profit', fd(t.date) + (t.note ? ' · ' + esc(t.note) : ''), inr(t.amount), canEdit() ? `openTr('${t.id}')` : '')).join('') || '<div class="empty">Nothing yet</div>'}</div></div>`;
+};
+function openTr(tid, type) {
+  const t = tid ? S.transfers.find(x => x.id === tid) : { type, date: today(), amount: '', from: (S.partners[0] || {}).id, to: (S.partners[1] || S.partners[0] || {}).id, note: '' };
+  const po = sel => (S.partners || []).map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  sheet(`<h3>${t.type === 'settle' ? 'Paid to partner' : 'Took profit'}</h3><div class="sub">${t.type === 'settle' ? 'One partner paid the other to even up' : 'Profit taken out of the business account'}</div>
+    ${t.type === 'settle' ? `<div class="fld"><label>Paid by</label><select id="tF">${po(t.from)}</select></div>` : ''}
+    <div class="fld"><label>${t.type === 'settle' ? 'Paid to' : 'Taken by'}</label><select id="tT">${po(t.to)}</select></div>
+    <div class="fld"><label>Amount (₹)</label><input id="tA" type="number" inputmode="decimal" value="${t.amount}"></div>
+    <div class="fld"><label>Date</label><input id="tD" type="date" value="${t.date}"></div><div class="fld"><label>Note</label><input id="tN" value="${esc(t.note || '')}"></div>
+    <div class="btns"><button class="btn pri" onclick="saveTr('${tid}','${t.type}')">Save</button>${tid ? `<button class="btn danger" onclick="delTr('${tid}')">Delete</button>` : ''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveTr(tid, type) {
+  const a = num($('tA').value); if (!(a > 0)) { toast('Enter the amount'); return; }
+  const v = { type, to: $('tT').value, from: type === 'settle' ? $('tF').value : '', amount: r2(a), date: $('tD').value || today(), note: $('tN').value.trim() };
+  if (type === 'settle' && v.from === v.to) { alert('Paid by and paid to must be different'); return; }
+  S.transfers = S.transfers || []; if (tid) Object.assign(S.transfers.find(x => x.id === tid), v); else S.transfers.push({ id: uid(), ...v });
+  save(); closeSheet(); render(); toast('Saved');
+}
+function delTr(tid) { if (!confirm('Delete?')) return; S.transfers = S.transfers.filter(x => x.id !== tid); save(); closeSheet(); render(); }
+
+/* ── MORE: settings, data ── */
+PAGES.more = () => {
+  const st = SET(), e = canEdit();
+  return `<h2 class="pg">More</h2>
+    <div class="card"><h3>Rules</h3><div class="list">
+      ${li('Rent per shift', '☀ Day and ☾ Night each', inr(st.shiftRent), e ? `editSet('shiftRent','Rent per shift (₹)','number')` : '')}
+      ${li('New system from', 'Shifts + direct rent. Before this: old-app figures', fd(st.rulesFrom), e ? `editSet('rulesFrom','New system from','date')` : '')}
+      ${li('Uber money to your bank from', 'Before this, Uber paid Naushad\'s bank', fd(st.uberToOwnerFrom), e ? `editSet('uberToOwnerFrom','Uber money to your bank from','date')` : '')}
+    </div></div>
+    <div class="card"><h3>Drivers</h3><div class="list">${S.drivers.map(d => li(esc(d.name), (d.phone ? esc(d.phone) + ' · ' : '') + (d.uberId ? 'Uber Fleet driver' : 'no Uber data') + (d.active === false ? ' · left' : ''), '', e ? `openDrv('${d.id}')` : '')).join('')}</div></div>
+    <div class="card"><h3>Car</h3><div class="list">${(S.vehicles || []).map(v => li(esc(v.regNo || ''), esc(v.name || '') + ' · bought ' + (v.purchaseDate ? fd(v.purchaseDate) : '—'), inr(v.price), e ? `openVeh('${v.id}')` : '')).join('')}</div></div>
+    <div class="card"><h3>Data</h3><div class="list">
+      ${li('Download backup', 'Everything in this app as a file', '⬇', 'backup()')}
+      ${li('Old app (Car Book)', 'Untouched — open it to look at old screens', '↗', `window.open('${OLD_APP}','_blank')`)}
+      ${e ? li('Re-import from old app', 'Starts this app again from the old data — your changes here are lost', '↻', 'reimport()', 'neg') : ''}
+    </div></div>
+    <button class="btn block" onclick="logout()">Log out</button>
+    <div class="muted small" style="text-align:center;margin:14px 0">MNS Tours v2 · saved ${SAVED_AT ? new Date(SAVED_AT).toLocaleString('en-IN') : '—'}</div>`;
+};
+function editSet(k, label, type) {
+  sheet(`<h3>${label}</h3><div class="fld" style="margin-top:12px"><input id="sV" type="${type}" value="${esc(SET()[k])}"></div>
+    <div class="btns"><button class="btn pri" onclick="S.settings['${k}']=${type === 'number' ? 'num($(\'sV\').value)' : '$(\'sV\').value'};save();closeSheet();render()">Save</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function openDrv(id) {
+  const d = drv(id);
+  sheet(`<h3>${esc(d.name)}</h3><div class="fld"><label>Name</label><input id="dN" value="${esc(d.name)}"></div><div class="fld"><label>Phone</label><input id="dP" value="${esc(d.phone || '')}"></div>
+    <div class="fld"><label><input type="checkbox" id="dA" ${d.active === false ? '' : 'checked'} style="width:auto"> Still driving</label></div>
+    <div class="btns"><button class="btn pri" onclick="Object.assign(drv('${id}'),{name:$('dN').value.trim()||drv('${id}').name,phone:$('dP').value.trim(),active:$('dA').checked});save();closeSheet();render()">Save</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function openVeh(id) {
+  const v = S.vehicles.find(x => x.id === id), F = [['regNo', 'Registration no.', 'text'], ['name', 'Model', 'text'], ['purchaseDate', 'Purchase date', 'date'], ['price', 'Cash price (₹)', 'number'], ['downPayment', 'Upfront paid (₹)', 'number'], ['loanAmount', 'Loan amount (₹)', 'number'], ['irr', 'Interest IRR (%)', 'number'], ['emi', 'EMI (₹)', 'number'], ['tenure', 'Tenure (months)', 'number'], ['emiStartDate', 'First EMI date', 'date']];
+  sheet(`<h3>Car & loan</h3>${F.map(([k, l, t]) => `<div class="fld"><label>${l}</label><input data-k="${k}" type="${t}" value="${esc(v[k] ?? '')}"></div>`).join('')}
+    <div class="btns"><button class="btn pri" onclick="document.querySelectorAll('#sheet input[data-k]').forEach(i=>{const v=S.vehicles.find(x=>x.id==='${id}');v[i.dataset.k]=i.type==='number'?num(i.value):i.value});save();closeSheet();render()">Save</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function backup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ state: S, uber: UBER, at: new Date().toISOString() }, null, 1)], { type: 'application/json' })); a.download = 'MNS-Tours-backup-' + today() + '.json'; a.click(); }
+async function reimport() { if (!confirm('Start again from the old app data? Everything changed in this new app will be replaced.')) return; await firstRun(true); }
+function logout() { api('/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem(AUTH_KEY); boot(); }
+
+/* ═══════════════ First run: build the new state from the old app ═══════════════
+   Old app (read-only): app_state (car, partners, expenses, transfers, Naushad's rent + payments + car-off halves),
+   ld_drivers / ld_entries (Siddique's ledger) and the shared Uber rows.
+   Before RULES_FROM every old figure becomes an editable line (S.history) or a payment, so the balances match the old app:
+     Naushad: each old rent period (₹1,200/day, half-day car off = ₹600) + every payment he made
+     Siddique: each old day: rent ₹600 (less rent-off), Uber money that reached Naushad's bank, other platform money, cash he gave
+   From RULES_FROM: shifts. Payments from then on: Naushad's own + Siddique's cash entries (the old app's automatic copies are skipped). */
+const RULES_FROM = '2026-12-01';
+function buildFromOld(old, uber) {
+  const st = old.state || {}, R = RULES_FROM, last = addD(R, -1);
+  const rentDrv = (st.drivers || []).find(d => d.rentCycle === 'daily') || (st.drivers || [])[0];
+  const ld = (old.ldDrivers || [])[0];
+  const N = { id: rentDrv.id, name: rentDrv.name, phone: rentDrv.phone || '', active: true };
+  const Sd = ld ? { id: ld.id, name: ld.name, phone: ld.mobile || '', uberId: ld.id, active: true } : null;
+  const S0 = { v: 1, createdAt: new Date().toISOString(),
+    settings: { rulesFrom: R, uberToOwnerFrom: R, shiftRent: 600, upiId: (st.settings || {}).upiId || '', upiName: (st.settings || {}).upiName || '' },
+    drivers: [N, ...(Sd ? [Sd] : [])], roster: [], slots: {}, payments: [], history: [],
+    vehicles: st.vehicles || [], partners: st.partners || [], expenses: st.expenses || [], transfers: st.transfers || [] };
+  // Naushad's old rent periods (daily): before calendarFrom 8 PM → 8 PM (prev night + day), after it calendar days
+  const offs = new Set((st.offs || []).filter(o => o.driverId === rentDrv.id).map(o => o.date + '|' + o.half));
+  for (let d = rentDrv.startDate; d <= last; d = addD(d, 1)) {
+    const cal = rentDrv.calendarFrom && d >= rentDrv.calendarFrom;
+    const halves = cal ? [[d, 'day'], [d, 'night']] : [[addD(d, -1), 'night'], [d, 'day']];
+    const off = halves.filter(([x, h]) => offs.has(x + '|' + h));
+    const due = num(rentDrv.rentAmount) * (2 - off.length) / 2;
+    S0.history.push({ id: 'o' + uid(), old: true, driverId: N.id, date: d, kind: 'charge', amount: due,
+      label: 'Rent ' + (cal ? fd(d) : fd(addD(d, -1)).split(' ')[0] + '–' + fd(d)) + ' (whole car)', note: off.length ? off.map(([x, h]) => fd(x) + ' ' + h).join(', ') + ' off' : '' });
+  }
+  (st.payments || []).filter(p => p.driverId === rentDrv.id).forEach(p => {
+    if (p.date >= R && (p.auto || p.direct)) return;            // the old app's copy of Siddique's direct payment
+    S0.payments.push({ id: p.id, driverId: N.id, date: p.date, amount: num(p.amount), mode: p.mode || '', receivedBy: p.receivedBy || 'account',
+      note: [p.direct ? 'Direct from ' + (p.directFrom || 'driver') : '', p.note || ''].filter(Boolean).join(' · '), old: p.date < R });
+  });
+  if (Sd) {
+    // Siddique's old ledger, day by day (same maths as the old app, calendar days)
+    const es = (old.ldEntries || []).filter(e => e.driverId === ld.id);
+    const ub = uber.filter(r => r.driverId === ld.id);
+    const uDays = {}; ub.forEach(r => { if (r.kind !== 'trip' && r.kind !== 'pass') return; uDays[r.date] = (uDays[r.date] || 0) + (r.kind === 'trip' ? num(r.paid) : -num(r.pass)); });
+    const uk = Object.keys(uDays).sort(), uFrom = uk[0] || '', uTo = uk[uk.length - 1] || '';
+    const covered = d => uFrom && d >= uFrom && d <= uTo;
+    const isSettle = e => e.kind === 'cash' && /settle|clear/i.test(String(e.note || ''));
+    for (let d = ld.startDate; d <= last; d = addD(d, 1)) {
+      const of = (k, f) => r2(sum(es.filter(e => e.date === d && e.kind === k && (!f || f(e))), e => num(e.amount)));
+      const waive = Math.min(of('waive'), num(ld.rent)), rent = r2(num(ld.rent) - waive);
+      const add = (kind, amount, label, note) => { if (Math.abs(amount) > 0.004) S0.history.push({ id: 'o' + uid(), old: true, driverId: Sd.id, date: d, kind, amount: r2(amount), label, note: note || '' }); };
+      add('charge', rent, 'Rent ' + fd(d) + ' (₹' + num(ld.rent) + '/day)', waive ? 'rent off ₹' + waive : '');
+      if (covered(d)) add('credit', uDays[d] || 0, 'Uber money → Naushad\'s bank', 'from the Uber report');
+      add('credit', of('credit', e => !(covered(d) && String(e.platform || '').toLowerCase() === 'uber')), 'Platform money (typed)', '');
+      es.filter(e => e.date === d && e.kind === 'cash' && !isSettle(e)).forEach(e =>
+        S0.history.push({ id: 'o' + e.id, old: true, driverId: Sd.id, date: d, kind: 'paid', amount: num(e.amount), label: 'Cash given' + (d < '2026-11-29' ? ' (to Naushad)' : ' (to you)'), note: e.note || '' }));
+    }
+    // From the new rules: his cash entries in the old app = payments to you
+    es.filter(e => e.kind === 'cash' && e.date >= R).forEach(e => S0.payments.push({ id: 'l' + e.id, driverId: Sd.id, date: e.date, amount: num(e.amount), mode: 'Online', receivedBy: 'account', note: e.note || 'from old app' }));
+    // Shift pattern from the old app's shift schedule (if set), else Siddique day / Naushad night
+    const sh = (() => { try { return JSON.parse(ld.shifts || '[]'); } catch { return []; } })().sort((a, b) => a.date.localeCompare(b.date));
+    if (sh.length) sh.forEach((x, i) => {
+      const from = i === 0 ? (x.date < R ? R : x.date) : x.date;
+      const line = { from, day: x.shift === 'day' ? Sd.id : N.id, night: x.shift === 'day' ? N.id : Sd.id };
+      if (i > 0) { line.dbl = x.dbl === 'self' ? Sd.id : N.id; if (line.dbl === line.night) S0.slots[slotKey(from, 'day')] = { driver: line.dbl }; }
+      S0.roster.push(line);
+    });
+    else S0.roster.push({ from: R, day: Sd.id, night: N.id });
+  } else S0.roster.push({ from: R, day: N.id, night: N.id });
+  // Car-off halves on/after the new rules → that shift off
+  (st.offs || []).filter(o => o.date >= R).forEach(o => S0.slots[slotKey(o.date, o.half)] = { off: true });
+  return S0;
+}
+async function firstRun(force) {
+  $('tabs').style.display = 'none';
+  $('app').innerHTML = `<div class="login card"><img src="logo-192.png"><h3 style="justify-content:center">Setting up…</h3><div class="muted small" style="text-align:center">Reading the old app's data</div></div>`;
+  const [o, u] = await Promise.all([api('/old'), api('/uber')]);
+  if (o.status >= 400 || !o.body.state) { $('app').innerHTML = `<div class="login card">Could not read the old app: ${esc(o.body.error || 'no data')}</div>`; return; }
+  UBER = u.body.rows || [];
+  const S0 = buildFromOld(o.body, UBER);
+  S = S0; const n = account(S0.drivers[0].id), sd = S0.drivers[1] ? account(S0.drivers[1].id) : null;
+  const atCut = (A) => r2(sum(A.lines.filter(l => l.date < RULES_FROM), l => l.net));
+  $('app').innerHTML = `<div class="login"><div class="card"><img src="logo-192.png" style="width:56px;height:56px;border-radius:16px;display:block;margin:0 auto 10px">
+    <h3 style="justify-content:center">Import from the old app</h3>
+    <div class="list">${li('Car, loan, partners', (S0.vehicles[0] || {}).regNo || '', '✓')}${li('Expenses', S0.expenses.length + ' entries', '✓')}${li('Payments', S0.payments.length + ' entries', '✓')}
+      ${li('Old-system lines', S0.history.length + ' (editable)', '✓')}
+      ${li(esc(S0.drivers[0].name) + ' on ' + fd(addD(RULES_FROM, -1)), 'from the old Rent page', inr2(atCut(n)), '', atCut(n) > 0 ? 'neg' : 'pos')}
+      ${sd ? li(esc(S0.drivers[1].name) + ' on ' + fd(addD(RULES_FROM, -1)), 'from the old Driver ledger', inr2(atCut(sd)), '', atCut(sd) > 0 ? 'neg' : 'pos') : ''}</div>
+    <div class="muted small" style="margin:10px 0">The old app is not changed. From ${fd(RULES_FROM)}: ${inr(600)} per shift, paid straight to you.</div>
+    <button class="btn pri block" id="impGo">Start the new app</button></div></div>`;
+  $('impGo').onclick = async () => {
+    $('impGo').disabled = true;
+    const r = await api('/state', { method: 'PUT', body: JSON.stringify({ data: S0, savedAt: SAVED_AT, force: !!force }) });
+    if (r.status >= 400) { alert(r.body.error || 'Not saved'); $('impGo').disabled = false; return; }
+    SAVED_AT = r.body.savedAt; $('tabs').style.display = ''; PAGE = 'home'; render();
+  };
+}
+
+/* ═══════════════ Login + start ═══════════════ */
+function loginView() {
+  $('tabs').style.display = 'none';
+  $('app').innerHTML = `<div class="login"><div class="card"><img src="logo-192.png"><h3 style="justify-content:center">MNS Tours</h3><div class="muted small" style="text-align:center;margin-bottom:14px">Same mobile + PIN as the old app</div>
+    <div class="fld"><label>Mobile</label><input id="lM" type="tel" inputmode="numeric" autocomplete="username"></div>
+    <div class="fld"><label>PIN / password</label><input id="lP" type="password" autocomplete="current-password"></div>
+    <button class="btn pri block" id="lGo">Log in</button><div id="lE" class="small neg" style="margin-top:10px;text-align:center"></div></div></div>`;
+  const go_ = async () => {
+    $('lGo').disabled = true; $('lE').textContent = '';
+    try { const r = await api('/login', { method: 'POST', body: JSON.stringify({ mobile: $('lM').value, password: $('lP').value }) });
+      if (r.status >= 400) throw new Error(r.body.error || 'Login failed');
+      localStorage.setItem(AUTH_KEY, JSON.stringify(r.body)); boot();
+    } catch (e) { $('lE').textContent = e.message; $('lGo').disabled = false; }
+  };
+  $('lGo').onclick = go_; $('lP').onkeydown = e => { if (e.key === 'Enter') go_(); };
+}
+async function boot() {
+  if (!auth()) return loginView();
+  $('app').innerHTML = `<div class="login card"><img src="logo-192.png"><div class="muted" style="text-align:center">Loading…</div></div>`;
+  try { await loadState(); } catch (e) { $('app').innerHTML = `<div class="login card"><b>Can't reach the server.</b><div class="muted small" style="margin-top:6px">${esc(e.message)}</div><button class="btn block" style="margin-top:12px" onclick="boot()">Try again</button></div>`; return; }
+  if (!S) { if (canEdit()) return firstRun(); $('app').innerHTML = '<div class="login card">The owner has not set up the new app yet.</div>'; return; }
+  await loadUber();
+  $('tabs').style.display = ''; render();
+  const sh = await UberReport.takeShared(); if (sh && canEdit()) { const u = S.drivers.find(d => d.uberId); if (u) { go('drivers'); selDrv(u.id); uberImport(u.id, sh); } }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
+</script>
+</body>
+</html>
