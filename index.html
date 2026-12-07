@@ -515,7 +515,8 @@ function account(id) {
     const u = U.bySlot[s.key], uberHere = !!d.uberId && s.date >= SET().uberToOwnerFrom;
     const covered = uberHere && !!U.until && s.end <= U.until;
     lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, waiting: uberHere && !covered,
-      label: shLabel(s), debit: s.rent, credit: covered && u ? u.toBank : 0 });
+      // Uber driver: the shift counts only once the Uber report covering it is uploaded
+      label: shLabel(s), debit: uberHere && !covered ? 0 : s.rent, pendingRent: uberHere && !covered ? s.rent : 0, credit: covered && u ? u.toBank : 0 });
   });
   (S.payments || []).filter(p => p.driverId === id).forEach(p => lines.push({ date: p.date, at: p.date + ' 23:59', type: 'pay', p,
     label: 'Paid' + (p.mode ? ' · ' + p.mode : ''), debit: 0, credit: num(p.amount) }));
@@ -629,7 +630,7 @@ PAGES.home = () => {
       : l.status === 'paid' || l.status === 'zero' ? '<span class="badge b-paid">Paid</span>'
       : l.status === 'extra' ? '<span class="badge b-paid">Uber &gt; rent</span>'
       : `<span class="badge ${l.status === 'part' ? 'b-part' : 'b-due'}">Due ${inr(l.left)}</span>`;
-    const sub = when + (l && l.uberHere ? (l.covered ? ` · rent ${inr(s.rent)} − Uber ${inr(l.credit)}` : ' · Uber money after report') : ' · rent ' + inr(s.rent)) + (s.ov ? ' · changed' : '');
+    const sub = when + (l && l.uberHere ? (l.covered ? ` · rent ${inr(s.rent)} − Uber ${inr(l.credit)}` : ' · counts after Uber report') : ' · rent ' + inr(s.rent)) + (s.ov ? ' · changed' : '');
     const btn = canEdit() && l && (l.status === 'due' || l.status === 'part') ? ` <button class="btn primary sm" onclick="event.stopPropagation();quickPay('${s.driver}',${r2(l.left)},'${s.key}')">✓ Got ${inr(l.left)}</button>` : '';
     return li(`<span class="tag ${s.sh}">${lab}</span> ${esc(first(s.driver))}`, sub, st + btn, canEdit() ? `openSlot('${s.date}','${s.sh}')` : '');
   };
@@ -802,7 +803,7 @@ PAGES.drivers = () => {
     const cell = (k, v, c) => `<div>${k} <b class="${c || ''}">${v}</b></div>`;
     const vals = l.uberHere
       ? (u ? `<div class="dgrid">${cell('Earning', inr2(u.earned))}${cell('Cash', inr2(u.cash))}${cell('Drive Pass', inr2(u.pass))}${cell('Online → you', inr2(u.toBank), u.toBank < 0 ? 'neg' : 'pos')}</div>` : '')
-        + `<span>Rent <b>${inr(l.debit)}</b>${l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · Uber money after the report'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
+        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · <b>not counted yet</b> — counts once the Uber report for this shift is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
       : `<span>Rent <b>${inr(l.debit)}</b>${l.s.ov ? ' · extended / changed shift' : ''}</span>`;
     return `<div class="dday" onclick="${l.uberHere ? `openShift('${d.id}','${l.s.key}')` : e ? `openSlot('${l.s.date}','${l.s.sh}')` : ''}">
       <div class="dtop"><b><span class="tag ${l.s.sh}">${l.s.sh === 'day' ? '☀' : '☾'}</span> ${esc(l.label.slice(2))}</b><b class="${st[1]}">${st[0]}</b></div><div class="dvals">${vals}</div></div>`;
