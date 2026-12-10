@@ -18,6 +18,7 @@
      GET  /state                            owner, viewer   → {data, savedAt}  (data null = first run)
      PUT  /state   {data, savedAt, force?}   owner           → {savedAt}   409 if someone saved in between
      GET  /old                              owner, viewer   → old app data (read-only) for import / history
+     GET  /driver                           any login       → only that driver's data (his installed app)
      GET  /uber                             owner, viewer   → all saved Uber rows
      POST /uber    {driverId, rows:[…]}     owner           → rows with a new Uber transaction id are added
    ═══════════════════════════════════════════════════════════════════ */
@@ -86,6 +87,29 @@ export default {
       }
       if (!me) return err('Please log in', 401);
       if (path === '/me') return json(me);
+
+      /* Driver's own screen (the old installed app, driver.html, reads this with the same login).
+         Only HIS part of the data: his record, the shift pattern, his payments + old lines, his Uber rows.
+         Expenses, loan, partners and the other driver's money are never sent.
+         Owner/viewer can preview a driver with ?id=<driverId>. */
+      if (path === '/driver' && req.method === 'GET') {
+        const r = await DB.prepare('SELECT data, saved_at FROM t2_state WHERE id = 1').first();
+        if (!r) return err('Not set up yet', 404);
+        const S = JSON.parse(r.data), ds = S.drivers || [];
+        const d = canView && url.searchParams.get('id') ? ds.find(x => x.id === url.searchParams.get('id'))
+          : ds.find(x => x.active !== false && mobile10(x.phone) === me.mobile && me.mobile.length === 10);
+        if (!d) return err('No driver with this mobile number in the new app', 404);
+        const mine = a => (a || []).filter(x => x.driverId === d.id);
+        const data = {
+          settings: S.settings, roster: S.roster || [], slots: S.slots || {},
+          drivers: ds.map(x => x.id === d.id ? { id: d.id, name: d.name, phone: d.phone, uberId: d.uberId || '', active: d.active }
+                                             : { id: x.id, name: String(x.name || '').split(' ')[0], active: x.active }),   // others: first name only (shift labels)
+          payments: mine(S.payments), history: mine(S.history),
+        };
+        const uber = d.uberId ? ((await DB.prepare('SELECT id, driver_id AS driverId, date, time, kind, trip_id AS tripId, descr AS "desc", paid, earnings, fare, tip, toll, cash, pass, payout ' +
+          'FROM uber_txns WHERE driver_id = ?1 ORDER BY date, time').bind(d.uberId).all()).results || []) : [];
+        return json({ driverId: d.id, data, uber, savedAt: r.saved_at });
+      }
       if (!canView) return err('This app is for the owner. Use your own screen in the old app.', 403);
 
       if (path === '/state' && req.method === 'GET') {
