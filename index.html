@@ -843,7 +843,7 @@ function moneyBackCard(T, t) {
   const from90 = addD(t, -90), otherMonth = r2(sum(ex.filter(e => !isEmi(e) && e.date > from90 && e.date <= t), e => num(e.amount)) / 3);
   const runMonth = emiMonth + otherMonth;
   const pFrom = addD(t, -30) > SET().rulesFrom ? addD(t, -30) : SET().rulesFrom;
-  const days = Math.max(1, Math.round((pd(t) - pd(pFrom)) / 864e5));
+  const days = Math.round((pd(t) - pd(pFrom)) / 864e5) + 1;   // both ends included (1–10 Dec = 10 days)
   const pace = r2(sum(slotsBetween(pFrom, t).filter(started), s => s.rent) / days * 30);
   const netMonth = pace - otherMonth;
   const months = left <= 0 ? 0 : netMonth > 0 ? Math.ceil(left / netMonth) : null;
