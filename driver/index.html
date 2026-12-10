@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d7a6f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../logo-192.png?v=2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MNS Driver">
+<title>MNS Tours — Driver</title>
+<link rel="icon" type="image/png" href="../favicon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same look as the owner app — driver view is read-only */
+:root {
+  --bg:#f6f4ef; --surface:#ffffff; --surface2:#f1efe9; --border:#e4e0d6;
+  --accent:#0d7a6f; --accent-ink:#ffffff; --accent-soft:rgba(13,122,111,.10);
+  --text:#1c2333; --text2:#6b7080;
+  --green:#15803d; --green-soft:rgba(21,128,61,.10);
+  --red:#c2410c; --red-soft:rgba(194,65,12,.10);
+  --font-display:'Sora',sans-serif; --font-body:'Inter',sans-serif;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:var(--font-body); background:var(--bg); color:var(--text); font-size:15px; -webkit-font-smoothing:antialiased; }
+.wrap { max-width:520px; margin:0 auto; padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.top { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.top h1 { font-family:var(--font-display); font-size:17px; display:flex; align-items:center; gap:8px; }
+.logo { width:30px; height:30px; border-radius:9px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:15px; }
+.icon-btn { background:var(--surface); border:1px solid var(--border); color:var(--text2); border-radius:10px; padding:8px 12px; font-size:13px; font-family:inherit; }
+.hello { font-family:var(--font-display); font-size:22px; font-weight:700; }
+.sub { color:var(--text2); font-size:13px; margin-top:3px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-top:14px; box-shadow:0 1px 2px rgba(28,35,51,.05); }
+.card h3 { font-family:var(--font-display); font-size:15px; margin-bottom:8px; }
+.due { text-align:center; padding:24px 18px; }
+.due .label { color:var(--text2); font-size:13px; font-weight:600; }
+.due .amt { font-family:var(--font-display); font-size:44px; font-weight:700; margin:6px 0 4px; }
+.due.clear .amt { color:var(--green); } .due.pend .amt { color:var(--red); }
+.pay { display:block; width:100%; margin-top:14px; padding:15px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-family:inherit; font-size:16px; font-weight:700; text-decoration:none; }
+.note { color:var(--text2); font-size:12px; margin-top:8px; }
+.other-row { display:grid; grid-template-columns:1fr 100px; gap:8px; margin-top:10px; }
+.other-row input { padding:14px; border:1.5px solid var(--accent); border-radius:14px; font-size:18px; font-family:inherit; background:var(--surface); min-width:0; text-align:center; }
+.manual-pay { margin-top:14px; background:var(--surface2); border-radius:12px; padding:12px; text-align:left; }
+.mp-title { font-weight:700; font-size:13px; margin-bottom:6px; }
+.mp-row { display:grid; grid-template-columns:62px 1fr auto; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.mp-row:last-of-type { border-bottom:0; }
+.mp-row span { color:var(--text2); } .mp-row b { word-break:break-all; }
+.mp-row button { border:1px solid var(--accent); background:var(--surface); color:var(--accent); border-radius:8px; padding:6px 12px; font-weight:600; font-family:inherit; font-size:13px; }
+.mp-help { color:var(--text2); font-size:12px; margin-top:6px; }
+.toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:9px 16px; border-radius:10px; font-weight:600; font-size:13px; z-index:99; }
+.b-wait { background:rgba(67,56,202,.10); color:#4338ca; }
+.paid-form { margin-top:14px; text-align:left; } .paid-form label { font-size:12px; font-weight:600; color:var(--text2); }
+.card.rej { border-color:var(--red); background:var(--red-soft); font-size:13px; }
+.pay-other { background:var(--surface); color:var(--accent); border:1.5px solid var(--accent); margin-top:10px; cursor:pointer; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--border); }
+.row:last-child { border-bottom:0; }
+.row .t { font-weight:600; } .row .s { color:var(--text2); font-size:12px; margin-top:2px; }
+.row .r { display:flex; align-items:center; gap:8px; white-space:nowrap; font-weight:600; }
+.badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+.b-paid { background:var(--green-soft); color:var(--green); } .b-due { background:var(--red-soft); color:var(--red); }
+.b-part { background:var(--accent-soft); color:var(--accent); } .b-off { background:var(--surface2); color:var(--text2); }
+.settled-line { background:var(--green-soft); border-radius:10px; padding:10px 12px; font-size:13px; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; background:var(--surface2); padding:4px; border-radius:12px; margin-top:14px; }
+.tabs button { border:0; background:none; padding:10px; border-radius:9px; font-family:inherit; font-weight:600; font-size:14px; color:var(--text2); }
+.tabs button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.more { background:none; border:0; color:var(--accent); font-weight:600; font-size:14px; padding:12px 0 2px; font-family:inherit; }
+.msg { text-align:center; padding:60px 20px; color:var(--text2); }
+.msg b { display:block; color:var(--text); font-size:17px; margin-bottom:6px; }
+.foot { text-align:center; color:var(--text2); font-size:11px; margin-top:18px; }
+.install-btn[hidden] { display:none !important; }
+.logo-img { width:32px; height:32px; border-radius:9px; box-shadow:0 0 0 1px var(--border); background:#fff; }
+/* "I've paid" confirm popup — bottom sheet, same pattern as the owner app */
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+.overlay.open { display:flex; }
+.modal { background:var(--surface); width:100%; max-width:520px; border-radius:20px 20px 0 0; padding:22px 18px calc(18px + env(safe-area-inset-bottom)); animation:sheet-up .18s ease-out; max-height:92vh; overflow-y:auto; }
+.modal h3 { font-family:var(--font-display); font-size:18px; text-align:center; }
+@keyframes sheet-up { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+.cf-amt { font-family:var(--font-display); font-size:42px; font-weight:700; color:var(--accent); text-align:center; margin:12px 0 2px; }
+.cf-for { text-align:center; color:var(--text2); font-size:13px; }
+.half-check { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:16px; font-size:13px; color:var(--text2); }
+.half-check input { width:18px; height:18px; accent-color:var(--accent); }
+.cf-cancel { display:block; width:100%; text-align:center; padding:14px 0 4px; }
+.pay:disabled, .more:disabled { opacity:.75; }
+/* Spinner shown on the button while the payment is being saved */
+.spin { display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-3px; border:2.5px solid rgba(255,255,255,.45); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+/* ── Driver Ledger ── */
+.mtot { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.mtot div { background:var(--surface2); border-radius:10px; padding:10px; }
+.mtot small { display:block; color:var(--text2); font-size:11px; font-weight:600; }
+.mtot b { font-family:var(--font-display); font-size:16px; }
+.icon-btn:disabled { cursor:default; }
+.main-tabs { margin-top:0; margin-bottom:4px; }
+.ld-acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.ld-acts .pay { margin-top:0; font-size:14px; padding:13px 8px; }
+.ld-acts .pay.alt { background:var(--surface); color:var(--accent); border:1.5px solid var(--accent); }
+.ld-links { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin-top:6px; }
+.ld-links .more { padding:8px 0 0; font-size:13px; }
+.plat { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+.plat span { background:var(--surface2); border-radius:20px; padding:4px 10px; font-size:12px; color:var(--text2); }
+.plat b { color:var(--text); }
+.dtable { width:100%; border-collapse:collapse; font-size:13px; }
+.dtable th { text-align:right; color:var(--text2); font-weight:600; font-size:11px; padding:0 4px 8px; text-transform:uppercase; letter-spacing:.02em; }
+.dtable th:first-child, .dtable td:first-child { text-align:left; padding-left:0; }
+.dtable th, .dtable td { padding-left:3px; padding-right:3px; } .dtable th { font-size:10px; } .dtable td { font-size:12px; }
+.dtable td { text-align:right; padding:10px 4px; border-top:1px solid var(--border); white-space:nowrap; }
+.dtable td:last-child, .dtable th:last-child { padding-right:0; }
+.dtable tr.click td { cursor:pointer; }
+/* Day-wise list: one block per day, wraps on narrow phones */
+.dday { padding:10px 0; border-top:1px solid var(--border); cursor:pointer; }
+.dday:first-child { border-top:0; }
+.dtop { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; }
+.dtop > b { white-space:nowrap; }
+.dvals { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; font-size:12px; color:var(--text2); }
+.dgrid { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; width:100%; }
+.dgrid > div:nth-child(even) { text-align:right; }
+.dvals b { color:var(--text); font-weight:600; } .dvals b.pos { color:var(--green); } .dvals b.neg { color:var(--red); }
+/* Mobile fit: each day is two rows — figures on top, Rent + Settlement underneath (7 columns don't fit a phone) */
+.dtable tr.main td { padding-bottom:4px; vertical-align:top; }
+.dtable tr.sub td { border-top:none; padding-top:0; padding-bottom:10px; }
+.dtable .sub-line { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; }
+.dtable .sub-line .r { color:var(--text2); }
+.dtable .z { color:var(--text2); opacity:.5; }
+.pos { color:var(--green); } .neg { color:var(--red); }
+.field { margin-top:12px; text-align:left; }
+.field label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:5px; }
+.field input, .field select { width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; font-size:16px; font-family:inherit; background:var(--surface); color:var(--text); }
+.err { color:var(--red); font-size:13px; min-height:18px; margin-top:8px; text-align:center; }
+.danger-link { color:var(--red) !important; }
+.pin-box { font-family:var(--font-display); font-size:36px; font-weight:700; letter-spacing:4px; text-align:center; background:var(--surface2); border-radius:12px; padding:14px; margin-top:12px; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1><img class="logo-img" src="../logo.png?v=2" alt="MNS">MNS Tours &amp; Travels</h1><div style="display:flex;gap:6px"><button class="icon-btn install-btn" hidden onclick="installApp()">⤓ Install</button><button class="icon-btn" onclick="load()">↻ Refresh</button></div></div>
+  <div id="inst"></div>
+  <div id="app"><div class="msg">Loading…</div></div>
+</div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script src="../engine.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MNS Tours — DRIVER app (view only). Replaces the old Car-Book driver screen.
+   • Login: reuses the login already on this phone (old app's or this app's) — same site, so no new login.
+     Otherwise mobile + PIN (same PIN as before).
+   • Data: GET /driver on the mns-tours worker → only this driver's shifts, payments and Uber rows.
+   • Maths: ../engine.js = the owner app's own code, so numbers always match the owner screen.
+   • When it runs as an installed app it sets localStorage "mnst_driver_app_v1" = "installed";
+     the old app sees that and tells him to remove the old icon.
+   ═══════════════════════════════════════════════════════════════════ */
+const API = 'https://mns-tours.naimuddinshaikh74667.workers.dev';
+const AUTH_KEY = 'mnst_driver_auth_v1', OLD_AUTH_KEY = 'mnscar_auth_v1', INSTALLED_KEY = 'mnst_driver_app_v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (standalone()) ls.set(INSTALLED_KEY, 'installed');
+window.addEventListener('appinstalled', () => { ls.set(INSTALLED_KEY, 'installed'); document.querySelectorAll('.install-btn').forEach(b => b.hidden = true); showInstall(); });
+
+function token() {   // this app's login, else the one the old app saved on this phone
+  for (const k of [AUTH_KEY, OLD_AUTH_KEY]) { try { const a = JSON.parse(ls.get(k) || 'null'); if (a && a.token) return a.token; } catch {} }
+  return '';
+}
+let NEW = null, nTab = 'days', nMonthView = false, nMonth = ymd(new Date()).slice(0, 7);
+
+async function load() {
+  const t = token();
+  if (!t) { showLogin(); return; }
+  try {
+    const res = await fetch(API + '/driver', { cache: 'no-store', headers: { Authorization: 'Bearer ' + t } });
+    const b = await res.json().catch(() => ({}));
+    if (res.status === 401) { ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); showLogin(); return; }
+    if (!res.ok) { showMsg('Can’t open', esc(b.error || 'Please contact the owner.')); return; }
+    if (!ls.get(AUTH_KEY)) ls.set(AUTH_KEY, JSON.stringify({ token: t }));   // keep the login in this app too
+    const E = MNSEngine(b.data, b.uber || []);
+    NEW = { E, id: b.driverId, A: E.account(b.driverId) };
+    render();
+  } catch { if (!NEW) showMsg('No connection', 'Check your internet and tap Refresh.'); }
+}
+function showMsg(t, x) { document.getElementById('app').innerHTML = `<div class="msg"><b>${t}</b>${x}</div>`; }
+function showLogin(err) {
+  document.getElementById('app').innerHTML = `<div class="card" style="padding:22px 18px"><h3 style="margin-top:0">Log in</h3>
+    <div class="field"><label>Mobile number</label><input id="lm" inputmode="numeric" maxlength="10" autocomplete="username"></div>
+    <div class="field"><label>PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="current-password"></div>
+    <button class="pay" id="lb" onclick="doLogin()">Log in</button><div class="err" id="le">${esc(err || '')}</div></div>`;
+}
+async function doLogin() {
+  const b = document.getElementById('lb'); b.disabled = true;
+  try {
+    const res = await fetch(API + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobile: document.getElementById('lm').value, password: document.getElementById('lp').value }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) { showLogin(r.error || 'Could not log in'); return; }
+    ls.set(AUTH_KEY, JSON.stringify({ token: r.token, mobile: r.mobile })); load();
+  } catch { showLogin('No internet — try again'); }
+}
+function logout() {
+  if (!confirm('Log out?')) return;
+  const t = token(); fetch(API + '/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
+  ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); NEW = null; showLogin();
+}
+
+/* ── Screen (same as the driver view in the old app) ── */
+function render() {
+  const { E, id, A } = NEW, d = A.d, b = A.bal, F = esc(String(d.name || '').split(' ')[0]), inr2 = E.inr2, inr = E.inr;
+  const owe = b > 0.5, back = b < -0.5, rent = num(E.SET().shiftRent);
+  const r = E.rosterOn(ymd(new Date())), mine = r ? (r.night === id ? 'night' : r.day === id ? 'day' : '') : '';
+  const unpaid = A.lines.filter(l => l.type === 'shift' && (l.status === 'due' || l.status === 'part'));
+  const oldBal = E.r2(E.sum(A.lines.filter(l => l.date < E.SET().rulesFrom), l => l.net));
+  const sub = owe && unpaid.length ? 'For ' + unpaid.length + ' shift' + (unpaid.length > 1 ? 's' : '') + ' since ' + esc(unpaid[0].label.slice(2))
+    : back ? 'Uber sent the owner more than your rent' : '';
+  const block = l => {
+    if (l.type === 'pay') return `<div class="dday"><div class="dtop"><b>✓ You paid · ${esc(l.p.mode || '')}</b><b class="pos">${inr2(l.credit)}</b></div>
+      <div class="dvals"><span>${E.fd(l.date)}${l.p.note ? ' · ' + esc(l.p.note) : ''}</span></div></div>`;
+    if (l.type === 'old') return `<div class="dday"><div class="dtop"><b>${esc(l.label)}</b><b class="${l.debit ? '' : 'pos'}">${l.debit ? '+' + inr2(l.debit) : '−' + inr2(l.credit)}</b></div>
+      <div class="dvals"><span>${E.fd(l.date)} · from the old app</span></div></div>`;
+    const u = l.u, st = { paid: ['✓ Paid ' + inr2(l.net), 'pos'], zero: ['✓ ₹0', ''], due: ['You give ' + inr2(l.left), 'neg'],
+      part: ['You give ' + inr2(l.left) + ' of ' + inr2(l.net), 'neg'], extra: ['Get ' + inr2(-l.net), 'pos'], wait: ['Waiting Uber report', ''] }[l.status] || ['', ''];
+    const cell = (k, v, c) => `<div>${k} <b class="${c || ''}">${v}</b></div>`;
+    const vals = l.uberHere
+      ? (u ? `<div class="dgrid">${cell('Earning', inr2(u.earned))}${cell('Cash', inr2(u.cash))}${cell('Drive Pass', inr2(u.pass))}${cell('Online → owner', inr2(u.toBank), u.toBank < 0 ? 'neg' : 'pos')}</div>` : '')
+        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · counts once the Uber report is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
+      : `<span>Rent <b>${inr(l.debit)}</b></span>`;
+    return `<div class="dday" ${u && u.trips.length ? `onclick="trips('${l.s.key}')"` : ''}><div class="dtop"><b>${l.s.sh === 'day' ? '☀' : '☾'} ${esc(l.label.slice(2))}</b><b class="${st[1]}">${st[0]}</b></div><div class="dvals">${vals}</div></div>`;
+  };
+  const days = A.lines.filter(l => l.type !== 'pay').reverse();
+  const shown = nMonthView ? days.filter(l => l.date.startsWith(nMonth)) : days.slice(0, 3);
+  const entries = A.lines.filter(l => l.date.startsWith(nMonth) && (l.type === 'pay' || (l.type === 'old' && l.h.kind !== 'charge'))).reverse();
+  const nav = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><button class="more" style="width:auto;padding:4px 12px" onclick="month(-1)">‹</button>
+    <b>${E.mlabel(nMonth)}</b><button class="more" style="width:auto;padding:4px 12px" onclick="month(1)">›</button></div>`;
+  document.getElementById('app').innerHTML = `
+    <div class="hello">Hi ${F} 👋</div>
+    <div class="sub">${inr(rent)} per shift · paid straight to the owner</div>
+    ${mine ? `<div class="sub">Shift: <b>${mine === 'night' ? '☾ Night · 12 PM → 12 PM' : '☀ Day · 12 AM → 12 AM'}</b></div>` : ''}
+    <div class="card due ${owe ? 'pend' : 'clear'}">
+      <div class="label">${owe ? 'You need to give' : back ? 'You will get back' : 'All settled'}</div>
+      <div class="amt">${owe || back ? inr2(Math.abs(b)) : '✓'}</div>
+      ${sub ? `<div class="sub">${sub}</div>` : ''}
+      ${Math.abs(oldBal) > 0.5 ? `<div class="sub" style="font-size:12px">Includes ${oldBal < 0 ? inr2(-oldBal) + ' in your favour' : inr2(oldBal) + ' due'} from before ${E.fd(E.SET().rulesFrom)}</div>` : ''}
+    </div>
+    <div class="tabs"><button class="${nTab === 'days' ? 'on' : ''}" onclick="nTab='days';render()">Day-wise</button>
+      <button class="${nTab === 'entries' ? 'on' : ''}" onclick="nTab='entries';render()">Entries</button></div>
+    <div class="card">${nTab === 'days'
+      ? `${nMonthView ? nav : ''}<div class="dlist">${shown.map(block).join('') || '<div class="msg" style="padding:18px">No shifts this month yet</div>'}</div>
+        <button class="more" onclick="nMonthView=!nMonthView;render()">${nMonthView ? '← Recent shifts only' : 'View month-wise →'}</button>
+        <div class="note"><b>Earning − Cash − Drive Pass = Online.</b> Uber sends the Online money to the owner’s bank. <b>Rent ${inr(rent)} − Online</b> = what you give (if Online is more, you get the extra back). Tap a shift for its trips.</div>`
+      : `${nav}<div class="dlist">${entries.map(block).join('') || '<div class="msg" style="padding:18px">No payments this month</div>'}</div>`}
+    </div>
+    <div class="foot">View only · <a href="#" onclick="logout();return false" style="color:var(--text2)">Log out</a></div>`;
+}
+function month(n) { const d = new Date(+nMonth.slice(0, 4), +nMonth.slice(5) - 1 + n, 1); nMonth = ymd(d).slice(0, 7); render(); }
+function sheet(h) { document.getElementById('modal').innerHTML = h; document.getElementById('overlay').classList.add('open'); }
+function closeSheet() { document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeSheet(); });
+function trips(key) {
+  const E = NEW.E, inr2 = E.inr2, l = NEW.A.lines.find(x => x.type === 'shift' && x.s.key === key); if (!l || !l.u) return;
+  const t = l.u.trips.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  sheet(`<h3>${esc(l.label.slice(2))}</h3><div class="cf-for">${t.length} trips · Drive Pass ${inr2(l.u.pass)}</div>
+    <div class="dlist">${t.map(r => `<div class="dday" style="cursor:default"><div class="dtop"><b>${E.fd(r.date)} · ${esc(String(r.time || '').slice(0, 5))}</b>
+      <b>${num(r.cash) ? 'Cash ' + inr2(num(r.cash)) : 'Online ' + inr2(num(r.paid))}</b></div>
+      ${num(r.cash) && num(r.paid) ? `<div class="dvals"><span>Online <b>${inr2(num(r.paid))}</b></span></div>` : ''}${num(r.toll) ? `<div class="dvals"><span>Toll <b>${inr2(num(r.toll))}</b></span></div>` : ''}</div>`).join('')}</div>
+    <button class="more cf-cancel" onclick="closeSheet()">Close</button>`);
+}
+
+/* ── Install: big card in the browser until installed (the old app sends him here) ── */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; document.querySelectorAll('.install-btn').forEach(b => b.hidden = false); showInstall(); });
+function showInstall() {
+  const el = document.getElementById('inst');
+  if (standalone()) { el.innerHTML = ''; return; }
+  el.innerHTML = ls.get(INSTALLED_KEY) === 'installed'
+    ? `<div class="card" style="text-align:center;padding:16px"><b>✓ App installed</b><div class="sub" style="margin-top:4px">Open “MNS Driver” from your home screen. Then remove the old “MNS Tours” app: press and hold its icon → Uninstall.</div></div>`
+    : `<div class="card" style="text-align:center;padding:16px"><b>Install the new “MNS Driver” app</b>
+        <div class="sub" style="margin:4px 0 10px">One tap — your login stays the same.</div>
+        ${installEvt ? '<button class="pay" onclick="installApp()">⤓ Install app</button>'
+          : '<div class="sub">In Chrome: tap <b>⋮</b> (top right) → <b>Add to Home screen</b> / <b>Install app</b>.</div>'}</div>`;
+}
+function installApp() {
+  if (!installEvt) { showInstall(); return; }
+  installEvt.prompt(); installEvt.userChoice.then(c => { if (c.outcome === 'accepted') ls.set(INSTALLED_KEY, 'installed'); }).finally(() => { installEvt = null; showInstall(); });
+}
+
+showInstall(); load();
+setInterval(() => { if (!document.hidden && NEW) load(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && NEW) load(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+</script>
+</body>
+</html>
