@@ -691,9 +691,7 @@ PAGES.home = () => {
       <div class="card"><h3>${mlabel(m)}</h3><div class="mks">${kpi('Rent for shifts', inr(rentDue))}${kpi('Money received', inr(got), 'pos')}${kpi('Expenses', inr(spent), 'neg')}${kpi('EMI paid', inr(emi), 'neg')}</div>
         <div class="row" style="margin-top:12px"><b>Profit this month</b><b class="${profit >= 0 ? 'pos' : 'neg'}" style="font-size:18px">${inr(profit)}</b></div>
         <div class="muted small" style="margin-top:4px">${(S.partners || []).map(p => esc(p.name) + ' ' + num(p.share) + '% = ' + inr(profit * num(p.share) / 100)).join(' · ')}</div></div>
-      <div class="card"><h3>Money back progress</h3><div class="muted small">Received ${inr(T.rent)} of ${inr(T.cashOut)} spent so far</div><div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
-        <div style="margin-top:12px;font-size:13px;line-height:1.6">Full cost (car ${inr(T.carTotal)} incl. interest + other ${inr(T.running)}): <b>${inr(T.carTotal + T.running)}</b><br>
-        ${T.toBreakEven > 0 ? 'Still needed to break even: <b class="neg">' + inr(T.toBreakEven) + '</b>' : '<b class="pos">Broken even 🎉</b>'}<br>Loan left: <b>${inr(T.loanLeft)}</b> · ${T.emisLeft} EMIs</div></div>
+      ${moneyBackCard(T, t)}
     </div>
     <div class="card section"><h3>Recent activity</h3><div class="list">${act.map(i => li(esc(i.t), fd(i.d), i.a === null ? '' : `<span class="${i.a >= 0 ? 'pos' : 'neg'}">${i.a >= 0 ? '+' : '−'}${inr(Math.abs(i.a))}</span>`, canEdit() ? i.on : '')).join('') || '<div class="empty">Nothing yet</div>'}</div></div>`;
 };
@@ -832,6 +830,53 @@ function sixMonthChart(t) {
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Money in vs out, last 6 months">${grid}${bars}
       <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${dots}</svg>
     <div style="font-size:11px;color:var(--text2)">* this month so far. Tap a bar for the amount.</div></div>`;
+}
+
+/* ── Dashboard: "Money back" — how much of the car's full cost has come back, and when it breaks even ──
+   Full cost   = car price + loan interest + every running cost so far (fuel, service, insurance … not EMI)
+   Got back    = rent + Uber payouts received (all time)
+   Running now = EMI per month + average other costs of the last 3 months
+   Earning pace= rent of the shifts in the last 30 days (since the ₹600-per-shift rules), scaled to a month
+   Break-even  = still to recover ÷ (earning pace − other running costs)   [EMI is already inside the full cost] */
+function moneyBackCard(T, t) {
+  const vs = S.vehicles || [], ex = S.expenses || [];
+  const full = T.carTotal + T.running, got = T.rent, left = Math.max(0, full - got), pct = full > 0 ? Math.min(100, got / full * 100) : 0;
+  const emiMonth = sum(vs, v => T.emisLeft ? num(v.emi) : 0);
+  const from90 = addD(t, -90), otherMonth = r2(sum(ex.filter(e => !isEmi(e) && e.date > from90 && e.date <= t), e => num(e.amount)) / 3);
+  const runMonth = emiMonth + otherMonth;
+  const pFrom = addD(t, -30) > SET().rulesFrom ? addD(t, -30) : SET().rulesFrom;
+  const days = Math.max(1, Math.round((pd(t) - pd(pFrom)) / 864e5));
+  const pace = r2(sum(slotsBetween(pFrom, t).filter(started), s => s.rent) / days * 30);
+  const netMonth = pace - otherMonth;
+  const months = left <= 0 ? 0 : netMonth > 0 ? Math.ceil(left / netMonth) : null;
+  const when = months ? (d => { d.setMonth(d.getMonth() + months); return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); })(pd(t)) : '';
+  const emiTotal = sum(vs, v => num(v.tenure)), emiPaidN = emiTotal - T.emisLeft;
+  const lastEmi = vs.map(v => emiSchedule(v).slice(-1)[0]).filter(Boolean).map(r => r.date).sort().pop();
+  // Ring
+  const Rr = 46, C = 2 * Math.PI * Rr, dash = (C * pct / 100).toFixed(1);
+  const ring = `<svg viewBox="0 0 120 120" width="120" height="120" style="flex:none"><circle cx="60" cy="60" r="${Rr}" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+    <circle cx="60" cy="60" r="${Rr}" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>
+    <text x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%</text>
+    <text x="60" y="76" text-anchor="middle" font-size="10" fill="var(--text2)">back</text></svg>`;
+  // Where the full cost stands: paid by rent so far | spent but not yet back | still to pay (loan left)
+  const back = Math.min(got, full), spentNotBack = Math.max(0, T.cashOut - got), future = Math.max(0, full - Math.max(got, T.cashOut));
+  const seg = (v, c, tip) => v > 0 ? `<span title="${tip}" style="flex:${v} 0 0;background:${c};height:100%"></span>` : '';
+  const key = (c, txt, v) => `<div style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:2px;background:${c};flex:none"></i><span style="flex:1">${txt}</span><b>${inr(v)}</b></div>`;
+  const tile = (lab, val, sub, cls) => `<div style="background:var(--surface2);border-radius:10px;padding:10px"><div style="font-size:11px;color:var(--text2)">${lab}</div><div style="font-size:17px;font-weight:800" class="${cls || ''}">${val}</div><div style="font-size:11px;color:var(--text2);margin-top:2px">${sub}</div></div>`;
+  return `<div class="card"><h3>Money back</h3>
+    <div style="display:flex;align-items:center;gap:16px">${ring}
+      <div><div style="font-size:12px;color:var(--text2)">Got back so far</div><div style="font-size:24px;font-weight:800" class="pos">${inr(got)}</div>
+        <div style="font-size:12px;color:var(--text2)">of full cost <b style="color:var(--text)">${inr(full)}</b></div>
+        <div style="font-size:13px;margin-top:4px">${left > 0 ? 'Still to recover <b class="neg">' + inr(left) + '</b>' : '<b class="pos">Broken even 🎉</b>'}</div></div></div>
+    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:14px 0 8px;background:var(--surface2)">${seg(back, 'var(--accent)', 'Got back')}${seg(spentNotBack, 'var(--red)', 'Spent, not back yet')}${seg(future, 'var(--border)', 'Still to spend')}</div>
+    <div style="font-size:12px;line-height:1.7">${key('var(--accent)', 'Got back (rent + Uber)', back)}${key('var(--red)', 'Spent, not back yet', spentNotBack)}${key('var(--border)', 'Still to spend (EMIs to come)', future)}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">
+      ${tile('Running cost / month', inr(runMonth), 'EMI ' + inr(emiMonth) + ' + other ' + inr(otherMonth), 'neg')}
+      ${tile('Earning / month', inr(pace), 'at the last ' + days + ' days’ shifts', 'pos')}
+      ${tile('Break-even', months === 0 ? '✓ Done' : months ? '≈ ' + months + ' mo' : '—', months ? 'around ' + when : months === 0 ? '' : 'earning ≤ running cost')}</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--text2)">Loan: <b style="color:var(--text)">${emiPaidN} of ${emiTotal} EMIs paid</b> · ${inr(T.loanLeft)} left${lastEmi ? ' · last EMI ' + fd(lastEmi) + ' ' + lastEmi.slice(0, 4) : ''}</div>
+    <div style="height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:4px"><span style="display:block;height:100%;width:${emiTotal ? (emiPaidN / emiTotal * 100).toFixed(1) : 0}%;background:var(--accent)"></span></div>
+    <div style="font-size:11px;color:var(--text2);margin-top:8px">Full cost = car ${inr(T.carTotal)} (incl. loan interest) + running costs so far ${inr(T.running)}. Running costs keep adding to it.</div></div>`;
 }
 
 /* ── DRIVERS: balance + every line ── */
