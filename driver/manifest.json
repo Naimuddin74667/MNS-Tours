@@ -3,7 +3,7 @@
   "name": "MNS Driver — MNS Tours & Travels",
   "short_name": "MNS Driver",
   "description": "Your rent account with MNS Tours & Travels",
-  "start_url": "./",
+  "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

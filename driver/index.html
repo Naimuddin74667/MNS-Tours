@@ -153,13 +153,18 @@ body { font-family:var(--font-body); background:var(--bg); color:var(--text); fo
      the old app sees that and tells him to remove the old icon.
    ═══════════════════════════════════════════════════════════════════ */
 const API = 'https://mns-tours.naimuddinshaikh74667.workers.dev';
-const AUTH_KEY = 'mnst_driver_auth_v1', OLD_AUTH_KEY = 'mnscar_auth_v1', INSTALLED_KEY = 'mnst_driver_app_v1';
+const AUTH_KEY = 'mnst_driver_auth_v1', OLD_AUTH_KEY = 'mnscar_auth_v1', INSTALLED_KEY = 'mnst_driver_app_v2';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-if (standalone()) ls.set(INSTALLED_KEY, 'installed');
+// Opened from the NEW app's own icon? (its start_url carries ?app=1). Being "standalone" alone isn't enough:
+// the page can also open inside the OLD app's window, which is standalone too.
+const fromIcon = new URLSearchParams(location.search).get('app') === '1';
+if (fromIcon) { try { sessionStorage.setItem('mnst_from_icon', '1'); } catch {} }
+const isNewApp = () => standalone() && (fromIcon || (() => { try { return sessionStorage.getItem('mnst_from_icon') === '1'; } catch { return false; } })());
+if (isNewApp()) ls.set(INSTALLED_KEY, 'installed');
 window.addEventListener('appinstalled', () => { ls.set(INSTALLED_KEY, 'installed'); document.querySelectorAll('.install-btn').forEach(b => b.hidden = true); showInstall(); });
 
 function token() {   // this app's login, else the one the old app saved on this phone
@@ -272,7 +277,12 @@ let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; document.querySelectorAll('.install-btn').forEach(b => b.hidden = false); showInstall(); });
 function showInstall() {
   const el = document.getElementById('inst');
-  if (standalone()) { el.innerHTML = ''; return; }
+  if (isNewApp()) { el.innerHTML = ''; return; }
+  if (standalone()) {   // opened inside the old app → installing only works in Chrome itself
+    el.innerHTML = `<div class="card" style="text-align:center;padding:16px;border:2px solid var(--accent)"><b>Open this in Chrome to install</b>
+      <div class="sub" style="margin-top:4px">Tap <b>⋮</b> at the top → <b>Open in Chrome</b>, then tap <b>Install app</b>.<br>Or open Chrome and go to:<br><b>naimuddin74667.github.io/MNS-Tours/driver</b></div></div>`;
+    return;
+  }
   el.innerHTML = ls.get(INSTALLED_KEY) === 'installed'
     ? `<div class="card" style="text-align:center;padding:16px"><b>✓ App installed</b><div class="sub" style="margin-top:4px">Open “MNS Driver” from your home screen. Then remove the old “MNS Tours” app: press and hold its icon → Uninstall.</div></div>`
     : `<div class="card" style="text-align:center;padding:16px"><b>Install the new “MNS Driver” app</b>
