@@ -542,6 +542,24 @@ function uberPayoutsToOwner(from, to) {
   const ids = S.drivers.filter(d => d.uberId).map(d => d.uberId);
   return r2(sum(UBER.filter(r => r.kind === 'payout' && ids.includes(r.driverId) && r.date >= SET().uberToOwnerFrom && (!from || r.date >= from) && (!to || r.date <= to)), r => num(r.payout)));
 }
+/* Uber money still with Uber for one driver (not yet paid to the owner's bank).
+   Uber's week runs Monday 4 AM → next Monday 4 AM and is paid out after it ends. So the latest payout in the
+   uploaded reports pays everything before the Monday on/before its date; trips/Drive Pass after that are pending.
+   Returns { pending, last:{date,amount}|null, next (date of next expected payout) } */
+const mondayOf = s => addD(s, -((pd(s).getDay() + 6) % 7));
+function uberPending(d) {
+  if (!d || !d.uberId) return null;
+  const from = SET().uberToOwnerFrom;
+  const pays = UBER.filter(r => r.kind === 'payout' && r.driverId === d.uberId && num(r.payout) > 0).sort((a, b) => rowAt(a).localeCompare(rowAt(b)));
+  const lp = pays[pays.length - 1];
+  const last = lp ? { date: lp.date, amount: r2(sum(pays.filter(p => p.date === lp.date), p => num(p.payout))) } : null;
+  // Paid through = start of the Uber week in which the last payout came (never before Uber money started coming to the owner)
+  const cut = (last && mondayOf(last.date) + ' 04:00' > from + ' 00:00') ? mondayOf(last.date) + ' 04:00' : from + ' 00:00';
+  const rows = UBER.filter(r => r.driverId === d.uberId && (r.kind === 'trip' || r.kind === 'pass') && rowAt(r) >= cut);
+  const pending = r2(sum(rows, r => r.kind === 'pass' ? -num(r.pass) : num(r.paid)));   // online − Drive Pass, same as "Online → you"
+  const t = today(), next = pd(t).getDay() === 1 ? t : addD(mondayOf(t), 7);
+  return { pending, last, next, cut };
+}
 function moneyIn(from, to) { return r2(sum((S.payments || []).filter(p => (!from || p.date >= from) && (!to || p.date <= to) && p.receivedBy !== 'none'), p => num(p.amount)) + uberPayoutsToOwner(from, to)); }
 function emiSchedule(v) {
   if (!v.emiStartDate || !v.tenure) return [];
@@ -792,7 +810,8 @@ PAGES.drivers = () => {
   if (!DMON || !months.includes(DMON)) DMON = months[months.length - 1] || today().slice(0, 7);
   const mi = months.indexOf(DMON), ml = A.lines.filter(l => l.date.startsWith(DMON));
   const shifts = A.lines.filter(l => l.type === 'shift'), unpaid = shifts.filter(l => l.status === 'due' || l.status === 'part');
-  const mRent = sum(ml, l => l.debit), mUber = sum(ml.filter(l => l.type === 'shift'), l => l.credit), mPaid = sum(ml.filter(l => l.type === 'pay'), l => l.credit);
+  const UP = uberPending(d);
+  const mRent = sum(ml, l => l.debit), mPaid = sum(ml.filter(l => l.type === 'pay'), l => l.credit);
   // One day-wise block (old app style): label + status, then Earning | Cash / Other | Online for Uber shifts
   const block = l => {
     if (l.type === 'old') return `<div class="dday" ${e ? `onclick="openHist('${l.h.id}')"` : ''}><div class="dtop"><b><span class="tag old">old</span> ${esc(l.label)}</b><b class="${l.debit ? '' : 'pos'}">${l.debit ? '+' + inr2(l.debit) : '−' + inr2(l.credit)}</b></div>
@@ -820,7 +839,8 @@ PAGES.drivers = () => {
         ${d.uberId ? `<button class="btn sm" onclick="uberImport('${d.id}')">⬆ Uber report</button>` : ''}
         <button class="btn sm" onclick="openHist('','${d.id}')">± Adjustment</button><button class="btn sm" onclick="shareWa('${d.id}')">WhatsApp</button><button class="btn sm" onclick="openDrv('${d.id}')">Edit</button></div>` : ''}</div>
       <div class="mini-kpis" style="grid-template-columns:repeat(${d.uberId ? 4 : 3},minmax(0,1fr))"><div><small>Rent · ${pd(DMON + '-01').toLocaleDateString('en-IN', { month: 'short' })}</small><b>${inr2(mRent)}</b></div>
-        ${d.uberId ? `<div><small>Uber → you</small><b>${inr2(mUber)}</b></div>` : ''}<div><small>Paid</small><b>${inr2(mPaid)}</b></div>
+        ${UP ? `<div><small>Uber pending · still with Uber</small><b class="${UP.pending < 0 ? 'neg' : ''}">${inr2(UP.pending)}</b>
+          <small style="margin-top:2px">${UP.last ? 'Last payout ' + inr2(UP.last.amount) + ' · ' + fd(UP.last.date) : 'No payout in uploaded reports yet'} · next ~${fdl(UP.next)}</small></div>` : ''}<div><small>Paid</small><b>${inr2(mPaid)}</b></div>
         <div><small>${b > 0.5 ? F + ' still owes' : b < -0.5 ? 'You owe ' + F : 'Balance'}</small><b class="${b > 0.5 ? 'neg' : 'pos'}">${inr2(Math.abs(b))}</b></div></div>
       ${(() => { const oldBal = r2(sum(A.lines.filter(l => l.date < SET().rulesFrom), l => l.net));
         return `<div class="muted" style="font-size:13px;margin:-4px 0 8px">${unpaid.length && b > 0.5 ? 'Unpaid shifts since ' + esc(unpaid[0].label.slice(2)) + ' · ' + unpaid.length + ' shift' + (unpaid.length > 1 ? 's' : '') : ''}${Math.abs(oldBal) > 0.5 ? (unpaid.length && b > 0.5 ? ' · ' : '') + 'Includes ' + inr2(oldBal) + ' from before ' + fd(SET().rulesFrom) + ' (old app)' : ''}</div>`; })()}
