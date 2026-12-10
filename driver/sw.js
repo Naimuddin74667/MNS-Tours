@@ -1,6 +1,6 @@
 /* MNS Tours — driver app service worker: makes it installable and opens the last version without internet.
    Pages are fetched fresh when online (network first). Calls to the worker are never cached. */
-const CACHE = 'mns-driver-v2';
+const CACHE = 'mns-driver-v3';
 const FILES = ['./', './index.html', './manifest.json', '../engine.js', '../logo-192.png', '../logo.png', '../favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

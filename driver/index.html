@@ -278,11 +278,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 function showInstall() {
   const el = document.getElementById('inst');
   if (isNewApp()) { el.innerHTML = ''; return; }
-  if (standalone()) {   // opened inside the old app → installing only works in Chrome itself
-    el.innerHTML = `<div class="card" style="text-align:center;padding:16px;border:2px solid var(--accent)"><b>Open this in Chrome to install</b>
-      <div class="sub" style="margin-top:4px">Tap <b>⋮</b> at the top → <b>Open in Chrome</b>, then tap <b>Install app</b>.<br>Or open Chrome and go to:<br><b>naimuddin74667.github.io/MNS-Tours/driver</b></div></div>`;
-    return;
-  }
+  if (standalone()) { el.innerHTML = ''; return; }   // inside an app window (new or old) — no install card; owner installs in person
   el.innerHTML = ls.get(INSTALLED_KEY) === 'installed'
     ? `<div class="card" style="text-align:center;padding:16px"><b>✓ App installed</b><div class="sub" style="margin-top:4px">Open “MNS Driver” from your home screen. Then remove the old “MNS Tours” app: press and hold its icon → Uninstall.</div></div>`
     : `<div class="card" style="text-align:center;padding:16px"><b>Install the new “MNS Driver” app</b>
