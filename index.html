@@ -882,7 +882,8 @@ let DSEL = '', DMON = '';
 function selDrv(id) { DSEL = id; render(); }
 let DVIEW = 'days', DALL = false;
 PAGES.drivers = () => {
-  const ds = S.drivers.filter(d => d.active !== false); if (!DSEL || !drv(DSEL)) DSEL = ds[0].id;
+  // Tab order: Siddique (the Uber driver) first, then Naushad
+  const ds = S.drivers.filter(d => d.active !== false).sort((x, y) => (y.uberId ? 1 : 0) - (x.uberId ? 1 : 0)); if (!DSEL || !drv(DSEL)) DSEL = ds[0].id;
   const A = account(DSEL), d = A.d, b = A.bal, F = esc(first(d.id)), e = canEdit();
   const months = [...new Set(A.lines.map(l => l.date.slice(0, 7)))].sort();
   if (!DMON || !months.includes(DMON)) DMON = months[months.length - 1] || today().slice(0, 7);
