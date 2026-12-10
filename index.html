@@ -652,6 +652,9 @@ PAGES.home = () => {
     const btn = canEdit() && l && (l.status === 'due' || l.status === 'part') ? ` <button class="btn primary sm" onclick="event.stopPropagation();quickPay('${s.driver}',${r2(l.left)},'${s.key}')">✓ Got ${inr(l.left)}</button>` : '';
     return li(`<span class="tag ${s.sh}">${lab}</span> ${esc(first(s.driver))}`, sub, st + btn, canEdit() ? `openSlot('${s.date}','${s.sh}')` : '');
   };
+  // Home: just who is on the ☀ day and ☾ night shift today (tap to change it)
+  const whoRow = s => li(`<span class="tag ${s.sh}">${s.sh === 'day' ? '☀ Day' : '☾ Night'}</span>`, '',
+    `<b>${s.off ? 'Car off' : s.driver ? esc(first(s.driver)) : 'No driver'}</b>`, canEdit() ? `openSlot('${s.date}','${s.sh}')` : '');
   const collect = S.drivers.filter(d => d.active !== false).map(d => { const b = ac[d.id].bal, due = ac[d.id].lines.filter(l => l.type === 'shift' && (l.status === 'due' || l.status === 'part')).length;
     return li(esc(d.name), b > 0.5 ? 'Owes you' + (due ? ' · ' + due + ' shift' + (due > 1 ? 's' : '') + ' unpaid' : '') : b < -0.5 ? 'You owe him' : '✓ All clear',
       `<span class="${b > 0.5 ? 'neg' : 'pos'}">${inr2(Math.abs(b))}</span>` + (canEdit() && b > 0.5 ? ` <button class="btn primary sm" onclick="event.stopPropagation();openPay('','${d.id}')">Collect</button>` : ''), `DSEL='${d.id}';go('drivers')`); }).join('');
@@ -677,8 +680,7 @@ PAGES.home = () => {
       ${next ? `<div class="bal-next">Next EMI <b>${inr(next.amount)}</b> on ${fd(next.date)} · ${ab.bal >= next.amount ? '<span class="pos">covered ✓</span>' : '<span class="neg">short by ' + inr(next.amount - ab.bal) + '</span>'}</div>` : ''}</div>
     <div class="grid two">
       <div class="card"><h3>To collect</h3><div class="list">${collect}</div></div>
-      <div class="card"><h3>Shifts <span class="sub-amt">· ${fdl(t)}</span></h3><div class="list">${SHIFTS.map(sh => shiftRow(slot(t, sh))).join('')}</div>
-        <div class="mhead">Yesterday</div><div class="list">${SHIFTS.map(sh => shiftRow(slot(y, sh))).join('')}</div>
+      <div class="card"><h3>Shifts <span class="sub-amt">· ${fdl(t)}</span></h3><div class="list">${SHIFTS.map(sh => whoRow(slot(t, sh))).join('')}</div>
         <button class="link-btn" onclick="go('shifts')">All shifts →</button></div>
     </div>
     <div class="grid kpis k3 section">${bigKpi('Rent collected', inr(T.rent), 'pos', 'All time · incl. Uber paid to you')}
