@@ -513,8 +513,10 @@ function account(id) {
   const to = today();
   slotsBetween(SET().rulesFrom, addD(to, 1)).filter(s => s.driver === id && started(s)).forEach(s => {
     const u = U.bySlot[s.key], uberHere = !!d.uberId && s.date >= SET().uberToOwnerFrom;
-    const covered = uberHere && !!U.until && s.end <= U.until;
-    lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, waiting: uberHere && !covered,
+    // noUber = owner confirmed the Uber report for this shift was empty (no Uber rides, e.g. personal ride) → full rent counts
+    const noUber = uberHere && (SET().noUber || {})[s.key] === id;
+    const covered = uberHere && (noUber || (!!U.until && s.end <= U.until));
+    lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, noUber, waiting: uberHere && !covered,
       // Uber driver: the shift counts only once the Uber report covering it is uploaded
       label: shLabel(s), debit: uberHere && !covered ? 0 : s.rent, pendingRent: uberHere && !covered ? s.rent : 0, credit: covered && u ? u.toBank : 0 });
   });
@@ -901,7 +903,7 @@ PAGES.drivers = () => {
     const cell = (k, v, c) => `<div>${k} <b class="${c || ''}">${v}</b></div>`;
     const vals = l.uberHere
       ? (u ? `<div class="dgrid">${cell('Earning', inr2(u.earned))}${cell('Cash', inr2(u.cash))}${cell('Drive Pass', inr2(u.pass))}${cell('Online → you', inr2(u.toBank), u.toBank < 0 ? 'neg' : 'pos')}</div>` : '')
-        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · <b>not counted yet</b> — counts once the Uber report for this shift is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
+        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered && !u ? ' · no Uber trips — full rent' : l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · <b>not counted yet</b> — counts once the Uber report for this shift is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
       : `<span>Rent <b>${inr(l.debit)}</b>${l.s.ov ? ' · extended / changed shift' : ''}</span>`;
     return `<div class="dday" onclick="${l.uberHere ? `openShift('${d.id}','${l.s.key}')` : e ? `openSlot('${l.s.date}','${l.s.sh}')` : ''}">
       <div class="dtop"><b><span class="tag ${l.s.sh}">${l.s.sh === 'day' ? '☀' : '☾'}</span> ${esc(l.label.slice(2))}</b><b class="${st[1]}">${st[0]}</b></div><div class="dvals">${vals}</div></div>`;
@@ -945,7 +947,16 @@ function openShift(id, key) {
       <div class="row" style="margin-top:6px"><b>Uber sends you</b><b>${inr2(u.toBank)}</b></div>
       <div class="row"><b>Rent</b><b>${inr2(l.debit)}</b></div>
       <div class="row" style="margin-top:6px;font-size:17px"><b>${l.net >= 0 ? first(id) + ' gives you' : 'You give ' + first(id)}</b><b class="${l.net >= 0 ? 'neg' : 'pos'}">${inr2(Math.abs(l.net))}</b></div>
-    </div><button class="btn block" onclick="closeSheet()">Close</button>`);
+    </div>${canEdit() && l.waiting && !l.u ? `<button class="btn pri block" style="margin-bottom:8px" onclick="setNoUber('${id}','${key}',true)">No Uber trips — count ${inr(l.s.rent)} rent</button>` : ''}
+    ${canEdit() && l.noUber ? `<button class="btn block" style="margin-bottom:8px" onclick="setNoUber('${id}','${key}',false)">Undo “no Uber trips”</button>` : ''}
+    <button class="btn block" onclick="closeSheet()">Close</button>`);
+}
+/* Mark / unmark a shift as "Uber report was empty" (S.settings.noUber = {shiftKey: driverId}).
+   If trips for that shift are uploaded later, their Uber money is still taken off the rent. */
+function setNoUber(id, key, on) {
+  const m = S.settings.noUber = S.settings.noUber || {};
+  if (on) m[key] = id; else delete m[key];
+  save(); closeSheet(); render(); toast(on ? 'Rent counted' : 'Waiting for the Uber report again');
 }
 function openPay(pid, did) {
   const p = pid ? S.payments.find(x => x.id === pid) : { driverId: did, date: today(), amount: '', mode: 'Online', receivedBy: 'account', note: '' };
@@ -997,16 +1008,44 @@ function shareWa(id) {
 /* Uber report upload (Fleet Hub → Reports → Payments Transaction CSV) */
 async function uberImport(id, shared) {
   const d = drv(id), f = shared || await UberReport.pickFile(); if (!f) return;
-  let rep; try { rep = UberReport.parse(f.text); } catch (e) { alert(e.message); return; }
+  // A fully blank file = Uber had nothing for that window, same as a report with only the heading row
+  let rep; try { rep = String(f.text || '').trim() ? UberReport.parse(f.text) : { txns: [], totals: {} }; } catch (e) { alert(e.message); return; }
+  if (!rep.txns.some(t => t.kind === 'trip' || t.kind === 'pass')) return uberEmpty(d, f, rep);
   sheet(`<h3>Uber report</h3><div class="sub">${esc(f.name)} · ${rep.from ? fd(rep.from) + ' → ' + fd(rep.to) : 'no trips'}</div>
     <div class="mks">${kpi('Trips', rep.totals.trips)}${kpi('Cash kept', inr(rep.totals.cash))}${kpi('Drive Pass', inr(rep.totals.pass))}${kpi('Payouts', inr(rep.totals.payout))}</div>
     <div class="muted small" style="margin:10px 0">For ${esc(d.name)} · rows already saved are skipped, so overlapping reports are fine.</div>
     <div class="btns"><button class="btn pri" id="uSave">Save ${rep.txns.length} rows</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
   $('uSave').onclick = async () => {
     $('uSave').disabled = true;
-    let added = 0;
-    for (let i = 0; i < rep.txns.length; i += 400) { const r = await api('/uber', { method: 'POST', body: JSON.stringify({ driverId: d.uberId, rows: rep.txns.slice(i, i + 400) }) }); if (r.status >= 400) { alert(r.body.error || 'Not saved'); return; } added += r.body.added || 0; }
+    const added = await saveUberRows(d, rep); if (added == null) return;
     await loadUber(); closeSheet(); render(); toast(added + ' new rows saved');
+  };
+}
+async function saveUberRows(d, rep) {   // → number of new rows, or null if the server refused
+  let added = 0;
+  for (let i = 0; i < rep.txns.length; i += 400) { const r = await api('/uber', { method: 'POST', body: JSON.stringify({ driverId: d.uberId, rows: rep.txns.slice(i, i + 400) }) }); if (r.status >= 400) { alert(r.body.error || 'Not saved'); return null; } added += r.body.added || 0; }
+  return added;
+}
+/* Report with no trips: he didn't drive on Uber (personal ride etc.), but the shift's rent still counts.
+   An empty file has no dates inside, so the owner confirms which waiting shift it is for
+   (pre-selected when only one is waiting, or when the file name has that shift's dates). */
+function uberEmpty(d, f, rep) {
+  const wait = account(d.id).lines.filter(l => l.type === 'shift' && l.waiting && !l.u);
+  const nm = (String(f.name || '').match(/20\d{2}-?\d{2}-?\d{2}/g) || []).map(x => x.replace(/-/g, ''));
+  const hit = wait.filter(l => nm.length > 1 && nm[0] === l.s.date.replace(/-/g, '') && nm[1] === l.s.end.slice(0, 10).replace(/-/g, ''));
+  const sel = wait.length === 1 ? wait[0].s.key : hit.length === 1 ? hit[0].s.key : '';
+  sheet(`<h3>No Uber trips in this report</h3><div class="sub">${esc(f.name)}${rep.txns.length ? ' · payout ' + inr2(rep.totals.payout) : ''}</div>
+    ${wait.length ? `<div class="muted small" style="margin:10px 0">${esc(first(d.id))} took no Uber rides, so the full rent counts. Which shift is this report for?</div>
+      <div class="list">${wait.map(l => `<label class="row" style="padding:10px 0;cursor:pointer"><span><input type="checkbox" class="ueK" value="${l.s.key}" ${l.s.key === sel ? 'checked' : ''}> ${esc(l.label)}</span><b>${inr(l.s.rent)}</b></label>`).join('')}</div>`
+      : '<div class="muted small" style="margin:10px 0">No finished shift is waiting for a report, so there is no rent to add.</div>'}
+    <div class="btns">${wait.length || rep.txns.length ? `<button class="btn pri" id="ueSave">${wait.length ? 'Count rent' : 'Save payout'}</button>` : ''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+  if ($('ueSave')) $('ueSave').onclick = async () => {
+    const keys = [...document.querySelectorAll('.ueK:checked')].map(x => x.value);
+    if (wait.length && !keys.length && !rep.txns.length) { toast('Tick the shift'); return; }
+    $('ueSave').disabled = true;
+    if (rep.txns.length) { if (await saveUberRows(d, rep) == null) return; await loadUber(); }
+    if (keys.length) { const m = S.settings.noUber = S.settings.noUber || {}; keys.forEach(k => m[k] = d.id); save(); }
+    closeSheet(); render(); toast(keys.length ? 'Rent counted for ' + keys.length + ' shift' + (keys.length > 1 ? 's' : '') : 'Payout saved');
   };
 }
 

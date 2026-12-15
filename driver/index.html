@@ -229,7 +229,7 @@ function render() {
     const cell = (k, v, c) => `<div>${k} <b class="${c || ''}">${v}</b></div>`;
     const vals = l.uberHere
       ? (u ? `<div class="dgrid">${cell('Earning', inr2(u.earned))}${cell('Cash', inr2(u.cash))}${cell('Drive Pass', inr2(u.pass))}${cell('Online → owner', inr2(u.toBank), u.toBank < 0 ? 'neg' : 'pos')}</div>` : '')
-        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · counts once the Uber report is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
+        + `<span>Rent <b>${inr(l.debit || l.pendingRent)}</b>${l.covered && !u ? ' · no Uber trips — full rent' : l.covered ? ' − Uber <b>' + inr2(l.credit) + '</b> = <b>' + inr2(l.net) + '</b>' : ' · counts once the Uber report is uploaded'}${u ? ' · ' + u.trips.length + ' trips' : ''}</span>`
       : `<span>Rent <b>${inr(l.debit)}</b></span>`;
     return `<div class="dday" ${u && u.trips.length ? `onclick="trips('${l.s.key}')"` : ''}><div class="dtop"><b>${l.s.sh === 'day' ? '☀' : '☾'} ${esc(l.label.slice(2))}</b><b class="${st[1]}">${st[0]}</b></div><div class="dvals">${vals}</div></div>`;
   };

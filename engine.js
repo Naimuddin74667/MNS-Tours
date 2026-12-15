@@ -80,8 +80,10 @@ function account(id) {
   const to = today();
   slotsBetween(SET().rulesFrom, addD(to, 1)).filter(s => s.driver === id && started(s)).forEach(s => {
     const u = U.bySlot[s.key], uberHere = !!d.uberId && s.date >= SET().uberToOwnerFrom;
-    const covered = uberHere && !!U.until && s.end <= U.until;
-    lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, waiting: uberHere && !covered,
+    // noUber = owner confirmed the Uber report for this shift was empty (no Uber rides, e.g. personal ride) → full rent counts
+    const noUber = uberHere && (SET().noUber || {})[s.key] === id;
+    const covered = uberHere && (noUber || (!!U.until && s.end <= U.until));
+    lines.push({ date: s.date, at: s.due, type: 'shift', s, u, uberHere, covered, noUber, waiting: uberHere && !covered,
       // Uber driver: the shift counts only once the Uber report covering it is uploaded
       label: shLabel(s), debit: uberHere && !covered ? 0 : s.rent, pendingRent: uberHere && !covered ? s.rent : 0, credit: covered && u ? u.toBank : 0 });
   });
