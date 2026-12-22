@@ -1298,6 +1298,8 @@ async function boot() {
     lock(true);
     if (e.status === 403) {   // logged in, but this number is not the owner / a viewer (e.g. a driver's login on this device)
       const a = auth() || {};
+      // A driver: send him to his own app (driver/), which reuses this login. The old Car-Book app no longer exists.
+      if (!/[?&]stay=1/.test(location.search)) { location.replace('driver/'); return; }
       $('login').innerHTML = `<div class="login card"><b>This login can't open the owner app.</b><div class="muted small" style="margin-top:6px">Logged in as ${esc(a.name || '')} ${esc(a.mobile || '')}${a.role ? ' (' + esc(a.role) + ')' : ''}. ${esc(e.message)}</div><button class="btn pri block" style="margin-top:12px" onclick="logout()">Log in with another number</button></div>`;
       return;
     }

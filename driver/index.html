@@ -153,7 +153,7 @@ body { font-family:var(--font-body); background:var(--bg); color:var(--text); fo
      the old app sees that and tells him to remove the old icon.
    ═══════════════════════════════════════════════════════════════════ */
 const API = 'https://mns-tours.naimuddinshaikh74667.workers.dev';
-const AUTH_KEY = 'mnst_driver_auth_v1', OLD_AUTH_KEY = 'mnscar_auth_v1', INSTALLED_KEY = 'mnst_driver_app_v2';
+const AUTH_KEY = 'mnst_driver_auth_v1', OLD_AUTH_KEY = 'mnscar_auth_v1', OWNER_APP_AUTH_KEY = 'mnst2_auth_v1', INSTALLED_KEY = 'mnst_driver_app_v2';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -168,7 +168,7 @@ if (isNewApp()) ls.set(INSTALLED_KEY, 'installed');
 window.addEventListener('appinstalled', () => { ls.set(INSTALLED_KEY, 'installed'); document.querySelectorAll('.install-btn').forEach(b => b.hidden = true); showInstall(); });
 
 function token() {   // this app's login, else the one the old app saved on this phone
-  for (const k of [AUTH_KEY, OLD_AUTH_KEY]) { try { const a = JSON.parse(ls.get(k) || 'null'); if (a && a.token) return a.token; } catch {} }
+  for (const k of [AUTH_KEY, OLD_AUTH_KEY, OWNER_APP_AUTH_KEY]) { try { const a = JSON.parse(ls.get(k) || 'null'); if (a && a.token) return a.token; } catch {} }
   return '';
 }
 let NEW = null, nTab = 'days', nMonthView = false, nMonth = ymd(new Date()).slice(0, 7);
@@ -179,7 +179,7 @@ async function load() {
   try {
     const res = await fetch(API + '/driver', { cache: 'no-store', headers: { Authorization: 'Bearer ' + t } });
     const b = await res.json().catch(() => ({}));
-    if (res.status === 401) { ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); showLogin(); return; }
+    if (res.status === 401) { ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); ls.del(OWNER_APP_AUTH_KEY); showLogin(); return; }
     if (!res.ok) { showMsg('Can’t open', esc(b.error || 'Please contact the owner.')); return; }
     if (!ls.get(AUTH_KEY)) ls.set(AUTH_KEY, JSON.stringify({ token: t }));   // keep the login in this app too
     const E = MNSEngine(b.data, b.uber || []);
@@ -207,7 +207,7 @@ async function doLogin() {
 function logout() {
   if (!confirm('Log out?')) return;
   const t = token(); fetch(API + '/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
-  ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); NEW = null; showLogin();
+  ls.del(AUTH_KEY); ls.del(OLD_AUTH_KEY); ls.del(OWNER_APP_AUTH_KEY); NEW = null; showLogin();
 }
 
 /* ── Screen (same as the driver view in the old app) ── */
