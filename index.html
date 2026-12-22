@@ -449,7 +449,7 @@ function save() {
     } catch (e) { setDot('err'); toast('Not saved — check internet'); }
   }, 400);
 }
-async function loadState() { const r = await api('/state'); if (r.status >= 400) throw new Error(r.body.error || 'Server error'); S = r.body.data; SAVED_AT = r.body.savedAt; }
+async function loadState() { const r = await api('/state'); if (r.status >= 400) { const e = new Error(r.body.error || 'Server error'); e.status = r.status; throw e; } S = r.body.data; SAVED_AT = r.body.savedAt; }
 async function loadUber() { try { const r = await api('/uber'); if (r.status < 400) UBER = r.body.rows || []; } catch {} }
 
 /* ═══════════════ Engine ═══════════════ */
@@ -1294,7 +1294,14 @@ function loginView() {
 async function boot() {
   if (!auth()) return loginView();
   lock(true); $('login').innerHTML = `<div class="card"><img src="logo-192.png"><div class="muted" style="text-align:center">Loading…</div></div>`;
-  try { await loadState(); } catch (e) { lock(true); $('login').innerHTML = `<div class="login card"><b>Can't reach the server.</b><div class="muted small" style="margin-top:6px">${esc(e.message)}</div><button class="btn block" style="margin-top:12px" onclick="boot()">Try again</button></div>`; return; }
+  try { await loadState(); } catch (e) {
+    lock(true);
+    if (e.status === 403) {   // logged in, but this number is not the owner / a viewer (e.g. a driver's login on this device)
+      const a = auth() || {};
+      $('login').innerHTML = `<div class="login card"><b>This login can't open the owner app.</b><div class="muted small" style="margin-top:6px">Logged in as ${esc(a.name || '')} ${esc(a.mobile || '')}${a.role ? ' (' + esc(a.role) + ')' : ''}. ${esc(e.message)}</div><button class="btn pri block" style="margin-top:12px" onclick="logout()">Log in with another number</button></div>`;
+      return;
+    }
+    $('login').innerHTML = `<div class="login card"><b>Can't reach the server.</b><div class="muted small" style="margin-top:6px">${esc(e.message)}</div><button class="btn block" style="margin-top:12px" onclick="boot()">Try again</button></div>`; return; }
   if (!S) { if (canEdit()) return firstRun(); lock(true); $('login').innerHTML = '<div class="login card">The owner has not set up the new app yet.</div>'; return; }
   await loadUber();
    render();
